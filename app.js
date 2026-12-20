@@ -77,7 +77,30 @@ document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>
  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
  document.querySelectorAll(".tabpage").forEach(x=>x.classList.toggle("hidden",x.id!==btn.dataset.tab));
 }));
-client.auth.onAuthStateChange((_event,session)=>{if(session?.user){loadData();}else{user=null;showAuth();}});
-(async()=>{if(!cfg.supabaseUrl||!cfg.supabaseKey||cfg.supabaseKey.includes("COLOCA_AQUI")){message("Falta configurar a Publishable key no ficheiro config.js.",true);return;}const {data:{session}}=await client.auth.getSession();if(session)await loadData();else showAuth();})();
+client.auth.onAuthStateChange((event, session) => {
+  if (session?.user) {
+    user = session.user;
+    showApp();
+
+    // Executar a leitura depois de terminar o evento de autenticação
+    setTimeout(() => {
+      loadData();
+    }, 0);
+
+  } else {
+    user = null;
+    movements = [];
+    budgets = [];
+    showAuth();
+  }
+});
+
+if (
+  !cfg.supabaseUrl ||
+  !cfg.supabaseKey ||
+  cfg.supabaseKey.includes("COLOCA_AQUI")
+) {
+  message("Configuração Supabase em falta.", true);
+}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
