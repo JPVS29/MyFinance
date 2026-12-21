@@ -99,23 +99,6 @@ async function loadData() {
     message("Erro ao carregar dados: " + error.message, true);
   }
 }
- showApp();
- const [m,b]=await Promise.all([
-  client.from("movimentos").select("*").order("data",{ascending:false}).limit(1000),
-  client.from("orcamentos").select("*").order("categoria")
- ]);
- if(m.error||b.error){alert("Erro ao carregar dados: "+(m.error||b.error).message);return;}
- movements=m.data||[]; budgets=b.data||[];
- // Garante que todas as categorias existem no orçamento sem apagar limites já definidos.
- const present=new Set(budgets.map(x=>x.categoria));
- const missing=CATEGORIES.filter(c=>!present.has(c));
- if(missing.length){
-  const ins=await client.from("orcamentos").insert(missing.map(c=>({user_id:user.id,categoria:c,limite:0})));
-  if(!ins.error){const r=await client.from("orcamentos").select("*");budgets=r.data||[];}
- }
- render();
-}
-function render(){
  const month=$("month").value;
  const rows=movements.filter(x=>!month||String(x.data).slice(0,7)===month);
  const inc=rows.filter(x=>x.tipo==="receita").reduce((s,x)=>s+Number(x.valor),0);
