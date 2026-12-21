@@ -12,9 +12,47 @@ $("category").innerHTML = CATEGORIES.map(c=>`<option>${c}</option>`).join("");
 function message(t, bad=false){$("authmsg").textContent=t;$("authmsg").className=bad?"hint error":"hint";}
 function showAuth(){ $("auth").classList.remove("hidden"); $("app").classList.add("hidden"); $("logout").classList.add("hidden");}
 function showApp(){ $("auth").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");}
-async function authAction(kind){
- const email=$("email").value.trim(), password=$("password").value;
- if(!email||!password){message("Preenche o email e a password.",true);return;}
+async function authAction(kind) {
+  try {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+
+    if (!email || !password) {
+      message("Preenche o email e a password.", true);
+      return;
+    }
+
+    message("A processar...");
+
+    const res = kind === "signup"
+      ? await client.auth.signUp({ email, password })
+      : await client.auth.signInWithPassword({ email, password });
+
+    if (res.error) {
+      message(res.error.message, true);
+      return;
+    }
+
+    if (kind === "signup" && !res.data.session) {
+      message("Conta criada. Confirma o email e depois inicia sessão.");
+      return;
+    }
+
+    if (!res.data.session) {
+      message("Não foi possível iniciar a sessão.", true);
+      return;
+    }
+
+    user = res.data.user;
+    await loadData();
+
+    message("Sessão iniciada.");
+
+  } catch (error) {
+    console.error("Erro de autenticação:", error);
+    message("Erro ao iniciar sessão: " + error.message, true);
+  }
+}
  message("A processar...");
  const res=kind==="signup"?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});
  if(res.error){message(res.error.message,true);return;}
