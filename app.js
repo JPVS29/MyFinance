@@ -60,6 +60,7 @@ async function authAction(kind) {
  message("Sessão iniciada."); await loadData();
 }
 $("signin").addEventListener("click",()=>authAction("signin"));
+console.log("Botão de iniciar sessão preparado");
 $("signup").addEventListener("click",()=>authAction("signup"));
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();user=null;showAuth();});
 async function loadData() {
