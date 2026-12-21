@@ -362,4 +362,9 @@
         .catch(error => console.error("Erro no Service Worker:", error));
     });
   }
+  setInterval(() => {
+  if (user) {
+    loadData(user);
+  }
+}, 5000);
 })();
