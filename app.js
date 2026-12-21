@@ -24,9 +24,49 @@ async function authAction(kind){
 $("signin").addEventListener("click",()=>authAction("signin"));
 $("signup").addEventListener("click",()=>authAction("signup"));
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();user=null;showAuth();});
-async function loadData(){
- const {data:{user:u}}=await client.auth.getUser(); user=u;
- if(!user){showAuth();return;}
+async function loadData() {
+  try {
+    const { data: { user: currentUser }, error: userError } =
+      await client.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!currentUser) {
+      movements = [];
+      budgets = [];
+      showAuth();
+      return;
+    }
+
+    user = currentUser;
+
+    const [movementsResult, budgetsResult] = await Promise.all([
+      client
+        .from("movimentos")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("data", { ascending: false })
+        .limit(1000),
+
+      client
+        .from("orcamentos")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("categoria")
+    ]);
+
+    if (movementsResult.error) throw movementsResult.error;
+    if (budgetsResult.error) throw budgetsResult.error;
+
+    movements = movementsResult.data || [];
+    budgets = budgetsResult.data || [];
+
+    showApp();
+  } catch (error) {
+    console.error("Erro ao carregar dados:", error);
+    message("Erro ao carregar dados: " + error.message, true);
+  }
+}
  showApp();
  const [m,b]=await Promise.all([
   client.from("movimentos").select("*").order("data",{ascending:false}).limit(1000),
