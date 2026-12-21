@@ -12,7 +12,7 @@ $("category").innerHTML = CATEGORIES.map(c=>`<option>${c}</option>`).join("");
 function message(t, bad=false){$("authmsg").textContent=t;$("authmsg").className=bad?"hint error":"hint";}
 function showAuth(){ $("auth").classList.remove("hidden"); $("app").classList.add("hidden"); $("logout").classList.add("hidden");}
 function showApp(){ $("auth").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");}
-async function authAction(kind) {
+  async function authAction(kind) {
   try {
     const email = $("email").value.trim();
     const password = $("password").value;
@@ -53,13 +53,6 @@ async function authAction(kind) {
     message("Erro ao iniciar sessão: " + error.message, true);
   }
 }
- message("A processar...");
- const res=kind==="signup"?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});
- if(res.error){message(res.error.message,true);return;}
- if(kind==="signup"&&!res.data.session){message("Conta criada. Confirma o email e depois inicia sessão.");return;}
- message("Sessão iniciada."); await loadData();
-}
-$("signin").addEventListener("click",()=>authAction("signin"));
 console.log("Botão de iniciar sessão preparado");
 $("signup").addEventListener("click",()=>authAction("signup"));
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();user=null;showAuth();});
