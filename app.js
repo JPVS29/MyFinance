@@ -54,6 +54,7 @@ function showApp(){ $("auth").classList.add("hidden"); $("app").classList.remove
   }
 }
 console.log("Botão de iniciar sessão preparado");
+  $("signin").addEventListener("click",()=>authAction("signin"));
 $("signup").addEventListener("click",()=>authAction("signup"));
 $("logout").addEventListener("click",async()=>{await client.auth.signOut();user=null;showAuth();});
 async function loadData() {
