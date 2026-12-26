@@ -37,3 +37,6 @@ Versão 6: corrige a margem superior no iPhone usando as áreas seguras do ecrã
 
 
 Versão 7: aumenta a margem superior mínima no iPhone para evitar que o título/cabeçalho fique parcialmente tapado pela Dynamic Island, mesmo quando o navegador não comunica corretamente a safe-area. Atualiza a cache do CSS/service worker.
+
+
+Versão 9: no iPhone, o botão Terminar sessão passa para uma posição fixa no fundo do ecrã, respeitando a área segura inferior. No PC mantém-se no cabeçalho. Foi atualizada a versão do CSS e da cache.
