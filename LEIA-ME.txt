@@ -34,3 +34,6 @@ Versão 5: corrige a atualização imediata da Análise anual ao mudar o ano e f
 
 
 Versão 6: corrige a margem superior no iPhone usando as áreas seguras do ecrã (safe-area-inset), para o título e o botão Terminar sessão não ficarem por baixo da Dynamic Island. Atualiza também a versão da cache do CSS/service worker.
+
+
+Versão 7: aumenta a margem superior mínima no iPhone para evitar que o título/cabeçalho fique parcialmente tapado pela Dynamic Island, mesmo quando o navegador não comunica corretamente a safe-area. Atualiza a cache do CSS/service worker.
