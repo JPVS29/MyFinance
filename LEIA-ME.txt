@@ -28,3 +28,9 @@ NOTAS
 - A app lê e grava em public.movimentos_novo.
 - Não apagues a tabela antiga nem a nova.
 - Se o Supabase exigir confirmação de email, confirma o email antes de iniciar sessão.
+
+
+Versão 5: corrige a atualização imediata da Análise anual ao mudar o ano e força a atualização do JavaScript e da cache da aplicação.
+
+
+Versão 6: corrige a margem superior no iPhone usando as áreas seguras do ecrã (safe-area-inset), para o título e o botão Terminar sessão não ficarem por baixo da Dynamic Island. Atualiza também a versão da cache do CSS/service worker.

@@ -62,8 +62,9 @@ function renderMovements(){
  $("movementRows").innerHTML=list.length?list.map(r=>`<tr><td>${escapeHtml(r.data)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}">✎</button><button class="icon-action delete" data-id="${r.id}">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
  $("movementMobileList").innerHTML=list.map(r=>movementHTML(r)).join("");
 }
-function renderAnnual(){
- const year=Number($("annualYear").value)||today.getFullYear(), cat=$("annualCategory").value, sub=$("annualSubcategory").value;
+function renderAnnual(yearOverride){
+ const year=Number(yearOverride ?? $("annualYear").value)||today.getFullYear();
+ const cat=$("annualCategory").value, sub=$("annualSubcategory").value;
  const yearRows=rows.filter(r=>String(r.data).startsWith(String(year))&&r.tipo==="despesa");
  const list=yearRows.filter(r=>(!cat||r.categoria===cat)&&(!sub||r.subcategoria===sub));
  $("annualYearTotal").textContent=fmt(yearRows.reduce((s,r)=>s+money(r.valor),0));
@@ -118,8 +119,12 @@ $("addExpense").addEventListener("click",()=>openDialog("despesa"));$("addIncome
 $("closeDialog").addEventListener("click",()=>$("movementDialog").close());$("cancelDialog").addEventListener("click",()=>$("movementDialog").close());
 $("movementForm").addEventListener("submit",saveMovement);
 ["searchMovement","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
-$("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option>${today.getFullYear()-i}</option>`).join("");
-$("annualYear").addEventListener("change",renderAnnual);
+$("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option value="${today.getFullYear()-i}">${today.getFullYear()-i}</option>`).join("");
+$("annualYear").value=String(today.getFullYear());
+const updateAnnualYear=()=>renderAnnual(Number($("annualYear").value));
+$("annualYear").addEventListener("change",updateAnnualYear);
+$("annualYear").addEventListener("input",updateAnnualYear);
+document.addEventListener("change",e=>{if(e.target && e.target.id==="annualYear") renderAnnual(Number(e.target.value));},true);
 $("annualCategory").addEventListener("change",()=>{ $("annualSubcategory").value="";renderAnnual();});
 $("annualSubcategory").addEventListener("change",renderAnnual);
 document.addEventListener("click",e=>{
