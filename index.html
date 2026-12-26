@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=5"></script>
+  <script defer src="./app.js?v=10"></script>
 </head>
 <body>
   <main class="shell">
@@ -31,6 +31,7 @@
 
     <section id="appView" hidden>
       <header class="app-header">
+        <button id="settingsButton" class="header-settings" type="button" aria-label="Definições" title="Definições" aria-pressed="false">⚙</button>
         <div class="brand">💶 Minhas finanças 💶</div>
         <p class="subtitle">Controla os teus gastos</p>
       </header>
@@ -110,9 +111,60 @@
         </div>
       </section>
 
-      <footer class="app-footer">
-        <button id="logoutBtn" class="logout">Terminar sessão</button>
-      </footer>
+      <section id="settingsTab" class="tab-panel" hidden>
+        <div class="settings-grid">
+          <div class="card settings-card">
+            <h2>Perfil</h2>
+            <form id="profileForm" class="settings-form">
+              <label>Nome<input id="profileName" type="text" maxlength="80" placeholder="O teu nome"></label>
+              <label>Email da conta<input id="profileEmail" type="email" readonly></label>
+              <div class="settings-actions"><button class="primary small" type="submit" id="saveProfile">Guardar perfil</button></div>
+              <p id="profileMessage" class="message" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div class="card settings-card">
+            <h2>Aparência</h2>
+            <div class="setting-group">
+              <span class="setting-label">Tema da aplicação</span>
+              <div class="theme-options" role="group" aria-label="Tema da aplicação">
+                <button type="button" class="theme-choice" data-theme-choice="light">☀ Claro</button>
+                <button type="button" class="theme-choice" data-theme-choice="dark">☾ Escuro</button>
+                <button type="button" class="theme-choice" data-theme-choice="auto">▣ Automático</button>
+              </div>
+            </div>
+            <div class="setting-group">
+              <span class="setting-label">Cor principal</span>
+              <div class="color-options" role="group" aria-label="Cor principal">
+                <button type="button" class="color-choice" data-accent="#174a86" style="--swatch:#174a86" aria-label="Azul" title="Azul"></button>
+                <button type="button" class="color-choice" data-accent="#7253c7" style="--swatch:#7253c7" aria-label="Roxo" title="Roxo"></button>
+                <button type="button" class="color-choice" data-accent="#169eb3" style="--swatch:#169eb3" aria-label="Turquesa" title="Turquesa"></button>
+                <button type="button" class="color-choice" data-accent="#219a69" style="--swatch:#219a69" aria-label="Verde" title="Verde"></button>
+                <button type="button" class="color-choice" data-accent="#ed8734" style="--swatch:#ed8734" aria-label="Laranja" title="Laranja"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h2>Segurança</h2>
+            <form id="passwordForm" class="settings-form">
+              <label>Nova palavra-passe<input id="newPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></label>
+              <label>Confirmar palavra-passe<input id="confirmPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Repete a nova palavra-passe"></label>
+              <div class="settings-actions"><button class="primary small" type="submit" id="changePasswordBtn">Alterar palavra-passe</button></div>
+              <p id="passwordMessage" class="message" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <div class="card settings-card account-info">
+            <h2>Informação da conta</h2>
+            <div class="account-line"><span>Email</span><strong id="accountEmail">—</strong></div>
+            <div class="account-line"><span>Registo</span><strong id="accountCreated">—</strong></div>
+          </div>
+        </div>
+        <footer class="app-footer">
+          <button id="logoutBtn" class="logout" type="button">↪ Terminar sessão</button>
+        </footer>
+      </section>
     </section>
   </main>
 

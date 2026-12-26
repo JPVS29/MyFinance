@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO NOVA v4
+MYFINANCE — VERSÃO 10
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
@@ -40,3 +40,11 @@ Versão 7: aumenta a margem superior mínima no iPhone para evitar que o título
 
 
 Versão 9: no iPhone, o botão Terminar sessão passa para uma posição fixa no fundo do ecrã, respeitando a área segura inferior. No PC mantém-se no cabeçalho. Foi atualizada a versão do CSS e da cache.
+
+
+Versão 10 — Definições:
+- Botão apenas com o símbolo de engrenagem no canto superior esquerdo do cabeçalho; a opção Definições foi retirada do menu horizontal.
+- A página Definições inclui edição do nome do perfil, email da conta, alteração de palavra-passe, tema claro/escuro/automático e escolha da cor principal.
+- As preferências de aparência ficam guardadas no dispositivo e no perfil Supabase para acompanhar a conta noutros dispositivos.
+- O botão Terminar sessão passou para o fundo da página Definições.
+- Mantém a tabela public.movimentos_novo e o projeto Supabase atual; não é necessário executar SQL.

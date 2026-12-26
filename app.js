@@ -10,6 +10,11 @@ const monthKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0
 const monthDate = key => { const [y,m]=key.split("-").map(Number); return new Date(y,m-1,1); };
 const monthName = d => new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric"}).format(d);
 let client, user=null, rows=[], selectedMonth=monthKey(today), activeTab="home";
+const PREF_KEY="myfinance_preferences_v1";
+const DEFAULT_PREFS={theme:"auto",accent:"#174a86"};
+let prefs={...DEFAULT_PREFS};
+try{prefs={...DEFAULT_PREFS,...JSON.parse(localStorage.getItem(PREF_KEY)||"{}")};}catch(_e){}
+let colorSchemeMedia=null;
 
 function toast(msg, bad=false){ const el=$("toast"); el.textContent=msg; el.className="toast show"+(bad?" error":""); setTimeout(()=>el.className="toast",3200); }
 function setAuthMessage(msg,bad=false){$("authMessage").textContent=msg;$("authMessage").className="message"+(bad?" error":"");}
@@ -26,7 +31,7 @@ async function init(){
  client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>session?.user?enterApp(session.user):showAuth(),0);});
 }
 function showAuth(){$("authView").hidden=false;$("appView").hidden=true;user=null;rows=[];}
-async function enterApp(u){user=u;$("authView").hidden=true;$("appView").hidden=false;await loadRows();renderAll();}
+async function enterApp(u){user=u;$("authView").hidden=true;$("appView").hidden=false;const remotePrefs=u.user_metadata?.myfinance_preferences;if(remotePrefs&&typeof remotePrefs==="object"){prefs={...DEFAULT_PREFS,...remotePrefs};try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(_e){}}applyAppearance();renderSettings();await loadRows();renderAll();}
 async function loadRows(){
  const {data,error}=await client.from("movimentos_novo").select("*").order("data",{ascending:false}).limit(5000);
  if(error){toast("Erro ao carregar movimentos: "+error.message,true);return;}
@@ -102,15 +107,75 @@ async function deleteMovement(id){
  const {error}=await client.from("movimentos_novo").delete().eq("id",id).eq("user_id",user.id);
  if(error){toast("Erro ao apagar: "+error.message,true);return;}toast("Movimento apagado.");await refresh();
 }
+function savePrefs(){
+ try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(_e){}
+ if(client&&user){
+  client.auth.updateUser({data:{...(user.user_metadata||{}),myfinance_preferences:prefs}}).then(({data,error})=>{if(!error&&data?.user)user=data.user;});
+ }
+}
+function effectiveTheme(){
+ if(prefs.theme==="dark")return "dark";
+ if(prefs.theme==="light")return "light";
+ return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+}
+function applyAppearance(){
+ document.documentElement.dataset.theme=effectiveTheme();
+ document.documentElement.style.setProperty("--primary",prefs.accent||DEFAULT_PREFS.accent);
+ document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===prefs.theme));
+ document.querySelectorAll("[data-accent]").forEach(b=>b.classList.toggle("selected",b.dataset.accent===prefs.accent));
+}
+function renderSettings(){
+ if(!user)return;
+ const email=user.email||"";
+ const displayName=user.user_metadata?.full_name||user.user_metadata?.name||"";
+ $("profileName").value=displayName;
+ $("profileEmail").value=email;
+ $("accountEmail").textContent=email||"—";
+ const created=user.created_at?new Intl.DateTimeFormat("pt-PT").format(new Date(user.created_at)):"—";
+ $("accountCreated").textContent=created;
+ applyAppearance();
+}
+async function saveProfile(e){
+ e.preventDefault();
+ const name=$("profileName").value.trim();
+ $("saveProfile").disabled=true;
+ const {data,error}=await client.auth.updateUser({data:{...(user.user_metadata||{}),full_name:name}});
+ $("saveProfile").disabled=false;
+ if(error){$("profileMessage").textContent="Não foi possível guardar: "+error.message;$("profileMessage").classList.add("error");return;}
+ user=data.user||user;
+ $("profileMessage").textContent="Perfil atualizado.";$("profileMessage").classList.remove("error");
+ toast("Perfil atualizado.");
+}
+async function changePassword(e){
+ e.preventDefault();
+ const password=$("newPassword").value, confirmation=$("confirmPassword").value;
+ if(password.length<6){$("passwordMessage").textContent="A palavra-passe deve ter pelo menos 6 caracteres.";return;}
+ if(password!==confirmation){$("passwordMessage").textContent="As palavras-passe não coincidem.";$("passwordMessage").classList.add("error");return;}
+ $("changePasswordBtn").disabled=true;
+ const {error}=await client.auth.updateUser({password});
+ $("changePasswordBtn").disabled=false;
+ if(error){$("passwordMessage").textContent="Não foi possível alterar: "+error.message;$("passwordMessage").classList.add("error");return;}
+ $("passwordForm").reset();$("passwordMessage").textContent="Palavra-passe alterada com sucesso.";$("passwordMessage").classList.remove("error");
+ toast("Palavra-passe alterada.");
+}
+
 function switchTab(tab){
  activeTab=tab;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- ["home","movements","annual"].forEach(x=>$(x+"Tab").hidden=x!==tab);
- if(tab==="movements")renderMovements();if(tab==="annual")renderAnnual();
+ ["home","movements","annual","settings"].forEach(x=>$(x+"Tab").hidden=x!==tab);
+ $("settingsButton").classList.toggle("active",tab==="settings");
+ $("settingsButton").setAttribute("aria-pressed",tab==="settings"?"true":"false");
+ if(tab==="movements")renderMovements();if(tab==="annual")renderAnnual();if(tab==="settings")renderSettings();
 }
 
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});setAuthMessage(error?error.message:"A entrar... ",!!error);});
 $("signupBtn").addEventListener("click",async()=>{const {data,error}=await client.auth.signUp({email:$("email").value,password:$("password").value});setAuthMessage(error?error.message:(data.session?"Conta criada.":"Conta criada. Confirma o email para entrares."),!!error);});
 $("logoutBtn").addEventListener("click",()=>client.auth.signOut());
+$("settingsButton").addEventListener("click",()=>switchTab(activeTab==="settings"?"home":"settings"));
+$("profileForm").addEventListener("submit",saveProfile);
+$("passwordForm").addEventListener("submit",changePassword);
+document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>{prefs.theme=b.dataset.themeChoice;savePrefs();applyAppearance();}));
+document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{prefs.accent=b.dataset.accent;savePrefs();applyAppearance();}));
+if(window.matchMedia){colorSchemeMedia=window.matchMedia("(prefers-color-scheme: dark)");const onSchemeChange=()=>{if(prefs.theme==="auto")applyAppearance();};if(colorSchemeMedia.addEventListener)colorSchemeMedia.addEventListener("change",onSchemeChange);else if(colorSchemeMedia.addListener)colorSchemeMedia.addListener(onSchemeChange);}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.go)));
 $("prevMonth").addEventListener("click",()=>{const d=monthDate(selectedMonth);d.setMonth(d.getMonth()-1);selectedMonth=monthKey(d);renderAll();});
