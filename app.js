@@ -64,7 +64,9 @@ function renderMovements(){
 }
 function renderAnnual(){
  const year=Number($("annualYear").value)||today.getFullYear(), cat=$("annualCategory").value, sub=$("annualSubcategory").value;
- const list=rows.filter(r=>String(r.data).startsWith(String(year))&&r.tipo==="despesa"&&(!cat||r.categoria===cat)&&(!sub||r.subcategoria===sub));
+ const yearRows=rows.filter(r=>String(r.data).startsWith(String(year))&&r.tipo==="despesa");
+ const list=yearRows.filter(r=>(!cat||r.categoria===cat)&&(!sub||r.subcategoria===sub));
+ $("annualYearTotal").textContent=fmt(yearRows.reduce((s,r)=>s+money(r.valor),0));
  $("annualExpenseTotal").textContent=fmt(list.reduce((s,r)=>s+money(r.valor),0));
  const months=Array.from({length:12},(_,i)=>({label:new Intl.DateTimeFormat("pt-PT",{month:"short"}).format(new Date(year,i,1)),value:list.filter(r=>Number(String(r.data).slice(5,7))===i+1).reduce((s,r)=>s+money(r.valor),0)}));
  const max=Math.max(1,...months.map(x=>x.value));
