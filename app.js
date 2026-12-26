@@ -1,370 +1,130 @@
-
 (() => {
-  const CATEGORIES = [
-    "Carro", "Pais", "Investimento", "Jantar/Almoço",
-    "Fim de Semana", "Extras", "Euromilhões", "Apostas",
-    "Encomendas", "Vodafone", "Cabelo", "Ginasio", "Outros"
-  ];
-
-  const $ = id => document.getElementById(id);
-
-  const fmt = n =>
-    new Intl.NumberFormat("pt-PT", {
-      style: "currency",
-      currency: "EUR"
-    }).format(Number(n) || 0);
-
-  const cfg = window.MYFINANCE_CONFIG || {};
-
-  if (!window.supabase || !cfg.supabaseUrl || !cfg.supabaseKey) {
-    alert("Configuração do Supabase em falta. Verifica o ficheiro config.js.");
-    return;
-  }
-
-  const client = window.supabase.createClient(
-    cfg.supabaseUrl,
-    cfg.supabaseKey
-  );
-
-  let user = null;
-  let movements = [];
-  let budgets = [];
-
-  const today = new Date();
-
-  $("date").value = today.toISOString().slice(0, 10);
-  $("month").value = today.toISOString().slice(0, 7);
-
-  $("category").innerHTML = CATEGORIES
-    .map(c => `<option>${c}</option>`)
-    .join("");
-
-  function message(t, bad = false) {
-    $("authmsg").textContent = t;
-    $("authmsg").className = bad ? "hint error" : "hint";
-  }
-
-  function showAuth() {
-    $("auth").classList.remove("hidden");
-    $("app").classList.add("hidden");
-    $("logout").classList.add("hidden");
-  }
-
-  function showApp() {
-    $("auth").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    $("logout").classList.remove("hidden");
-  }
-
-  async function authAction(kind) {
-    try {
-      const email = $("email").value.trim();
-      const password = $("password").value;
-
-      if (!email || !password) {
-        message("Preenche o email e a password.", true);
-        return;
-      }
-
-      message("A processar...");
-
-      const res = kind === "signup"
-        ? await client.auth.signUp({ email, password })
-        : await client.auth.signInWithPassword({ email, password });
-
-      if (res.error) {
-        message(res.error.message, true);
-        return;
-      }
-
-      if (kind === "signup" && !res.data.session) {
-        message("Conta criada. Confirma o email e depois inicia sessão.");
-        return;
-      }
-
-      if (!res.data.session) {
-        message("Não foi possível iniciar a sessão.", true);
-        return;
-      }
-
-      user = res.data.user;
-      message("Sessão iniciada.");
-
-    } catch (error) {
-      console.error("Erro de autenticação:", error);
-      message("Erro ao iniciar sessão: " + error.message, true);
-    }
-  }
-
-  $("signin").addEventListener("click", () => authAction("signin"));
-  $("signup").addEventListener("click", () => authAction("signup"));
-
-  $("logout").addEventListener("click", async () => {
-    const { error } = await client.auth.signOut();
-
-    if (error) {
-      message(error.message, true);
-      return;
-    }
-
-    user = null;
-    movements = [];
-    budgets = [];
-    showAuth();
-  });
-
-  async function loadData(currentUser) {
-    try {
-      if (!currentUser) {
-        user = null;
-        movements = [];
-        budgets = [];
-        showAuth();
-        return;
-      }
-
-      user = currentUser;
-
-      const [m, b] = await Promise.all([
-        client
-          .from("movimentos")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("data", { ascending: false })
-          .limit(1000),
-
-        client
-          .from("orcamentos")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("categoria")
-      ]);
-
-      if (m.error) throw m.error;
-      if (b.error) throw b.error;
-
-      movements = m.data || [];
-      budgets = b.data || [];
-
-      const present = new Set(budgets.map(x => x.categoria));
-      const missing = CATEGORIES.filter(c => !present.has(c));
-
-      if (missing.length) {
-        const ins = await client
-          .from("orcamentos")
-          .insert(missing.map(c => ({
-            user_id: user.id,
-            categoria: c,
-            limite: 0
-          })));
-
-        if (ins.error) throw ins.error;
-
-        const refreshed = await client
-          .from("orcamentos")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("categoria");
-
-        if (refreshed.error) throw refreshed.error;
-
-        budgets = refreshed.data || [];
-      }
-
-      showApp();
-      render();
-
-    } catch (error) {
-      console.error("Erro ao carregar dados:", error);
-      message("Erro ao carregar dados: " + error.message, true);
-    }
-  }
-
-  function render() {
-    const month = $("month").value;
-
-    const rows = movements.filter(x =>
-      !month || String(x.data).slice(0, 7) === month
-    );
-
-    const inc = rows
-      .filter(x => x.tipo === "receita")
-      .reduce((s, x) => s + Number(x.valor), 0);
-
-    const exp = rows
-      .filter(x => x.tipo === "despesa")
-      .reduce((s, x) => s + Number(x.valor), 0);
-
-    $("income").textContent = fmt(inc);
-    $("expense").textContent = fmt(exp);
-    $("balance").textContent = fmt(inc - exp);
-
-    $("transactions").innerHTML = rows.length
-      ? rows.map(x => `
-        <article class="transaction">
-          <div>
-            <b>${esc(x.descricao)}</b>
-            <small>${esc(x.categoria)} · ${esc(x.data)}</small>
-            ${x.notas ? `<small>${esc(x.notas)}</small>` : ""}
-          </div>
-          <strong class="${x.tipo}">
-            ${x.tipo === "receita" ? "+" : "−"} ${fmt(x.valor)}
-          </strong>
-          <button class="delete" data-id="${x.id}" aria-label="Apagar movimento">×</button>
-        </article>
-      `).join("")
-      : '<p class="hint">Ainda não existem movimentos neste mês.</p>';
-
-    $("budgetList").innerHTML = CATEGORIES.map(c => {
-      const b = budgets.find(x => x.categoria === c);
-
-      return `
-        <label class="budgetrow">
-          ${esc(c)}
-          <span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              data-cat="${esc(c)}"
-              value="${b ? Number(b.limite) : 0}"
-            > €
-          </span>
-        </label>
-      `;
-    }).join("");
-  }
-
-  function esc(s) {
-    return String(s ?? "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[c]));
-  }
-
-  $("movementForm").addEventListener("submit", async e => {
-    e.preventDefault();
-
-    if (!user) {
-      message("Tens de iniciar sessão.", true);
-      return;
-    }
-
-    const payload = {
-      user_id: user.id,
-      tipo: $("type").value,
-      valor: Number($("amount").value),
-      descricao: $("description").value.trim(),
-      categoria: $("category").value,
-      data: $("date").value,
-      notas: $("notes").value.trim() || null
-    };
-
-    const { data, error } = await client
-      .from("movimentos")
-      .insert(payload)
-      .select()
-      .single();
-
-    if (error) {
-      alert("Não foi possível guardar: " + error.message);
-      return;
-    }
-
-    movements.unshift(data);
-
-    $("movementForm").reset();
-    $("date").value = today.toISOString().slice(0, 10);
-
-    render();
-  });
-
-  $("transactions").addEventListener("click", async e => {
-    const btn = e.target.closest("[data-id]");
-    if (!btn || !user) return;
-
-    if (!confirm("Apagar este movimento?")) return;
-
-    const { error } = await client
-      .from("movimentos")
-      .delete()
-      .eq("id", btn.dataset.id)
-      .eq("user_id", user.id);
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    movements = movements.filter(x => x.id !== btn.dataset.id);
-    render();
-  });
-
-  $("month").addEventListener("change", render);
-
-  $("saveBudgets").addEventListener("click", async () => {
-    if (!user) return;
-
-    const values = [...document.querySelectorAll("[data-cat]")].map(el => ({
-      user_id: user.id,
-      categoria: el.dataset.cat,
-      limite: Number(el.value) || 0
-    }));
-
-    const { error } = await client
-      .from("orcamentos")
-      .upsert(values, { onConflict: "user_id,categoria" });
-
-    if (error) {
-      alert("Erro ao guardar orçamentos: " + error.message);
-      return;
-    }
-
-    budgets = values;
-    alert("Orçamentos guardados.");
-  });
-
-  document.querySelectorAll(".tab").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach(x =>
-        x.classList.toggle("active", x === btn)
-      );
-
-      document.querySelectorAll(".tabpage").forEach(x =>
-        x.classList.toggle("hidden", x.id !== btn.dataset.tab)
-      );
-    });
-  });
-
-  client.auth.onAuthStateChange((event, session) => {
-    if (session?.user) {
-      user = session.user;
-
-      setTimeout(() => {
-        loadData(session.user);
-      }, 0);
-
-    } else {
-      user = null;
-      movements = [];
-      budgets = [];
-      showAuth();
-    }
-  });
-
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("./sw.js")
-        .catch(error => console.error("Erro no Service Worker:", error));
-    });
-  }
-  setInterval(() => {
-  if (user) {
-    loadData(user);
-  }
-}, 5000);
+"use strict";
+const cfg = window.MYFINANCE_CONFIG || {};
+const $ = id => document.getElementById(id);
+const CATEGORIES = ["Carro","Pais","Investimento","Jantar/Almoço","Fim de Semana","Extras","Euromilhões","Apostas","Encomendas","Vodafone","Cabelo","Ginasio","Outros"];
+const ICONS = {"Carro":"🚗","Pais":"👨‍👩‍👧","Investimento":"📈","Jantar/Almoço":"🍽️","Fim de Semana":"🎉","Extras":"✨","Euromilhões":"🎟️","Apostas":"🎯","Encomendas":"📦","Vodafone":"📱","Cabelo":"💈","Ginasio":"🏋️","Outros":"📁"};
+const fmt = n => new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(Number(n)||0);
+const today = new Date();
+const monthKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+const monthDate = key => { const [y,m]=key.split("-").map(Number); return new Date(y,m-1,1); };
+const monthName = d => new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric"}).format(d);
+let client, user=null, rows=[], selectedMonth=monthKey(today), activeTab="home";
+
+function toast(msg, bad=false){ const el=$("toast"); el.textContent=msg; el.className="toast show"+(bad?" error":""); setTimeout(()=>el.className="toast",3200); }
+function setAuthMessage(msg,bad=false){$("authMessage").textContent=msg;$("authMessage").className="message"+(bad?" error":"");}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(n){return Number(n)||0;}
+function currentRows(){return rows.filter(r=>String(r.data||"").slice(0,7)===selectedMonth);}
+function totals(list){const income=list.filter(x=>x.tipo==="receita").reduce((s,x)=>s+money(x.valor),0);const expense=list.filter(x=>x.tipo==="despesa").reduce((s,x)=>s+money(x.valor),0);return {income,expense,balance:income-expense,remaining:Math.max(0,income-expense)};}
+
+async function init(){
+ if(!window.supabase || !cfg.supabaseUrl || !cfg.supabaseKey){setAuthMessage("Configuração do Supabase em falta.",true);return;}
+ client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
+ const {data:{session}}=await client.auth.getSession();
+ if(session?.user) await enterApp(session.user);
+ client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>session?.user?enterApp(session.user):showAuth(),0);});
+}
+function showAuth(){$("authView").hidden=false;$("appView").hidden=true;user=null;rows=[];}
+async function enterApp(u){user=u;$("authView").hidden=true;$("appView").hidden=false;await loadRows();renderAll();}
+async function loadRows(){
+ const {data,error}=await client.from("movimentos_novo").select("*").order("data",{ascending:false}).limit(5000);
+ if(error){toast("Erro ao carregar movimentos: "+error.message,true);return;}
+ rows=data||[];
+}
+async function refresh(){await loadRows();renderAll();}
+function renderAll(){renderMonth();renderCategories();renderSummary();renderRecent();renderMovements();renderAnnual();}
+function renderMonth(){$("monthLabel").textContent=monthName(monthDate(selectedMonth));}
+function renderCategories(){
+ $("categoryGrid").innerHTML=CATEGORIES.map(c=>`<button class="category-item" data-category="${escapeHtml(c)}"><span>${ICONS[c]||"📁"}</span><small>${escapeHtml(c)}</small></button>`).join("");
+ $("movementCategory").innerHTML=CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+ $("annualCategory").innerHTML='<option value="">Todas as categorias</option>'+CATEGORIES.map(c=>`<option>${escapeHtml(c)}</option>`).join("");
+}
+function renderSummary(){
+ const t=totals(currentRows()), denominator=t.income>0?t.income:(t.expense>0?t.expense:1);
+ const expensePct=Math.min(100,t.expense/denominator*100), remainingPct=Math.max(0,100-expensePct);
+ $("donut").style.background=`conic-gradient(#c62828 0% ${expensePct}%, #14532d ${expensePct}% 100%)`;
+ $("balanceValue").textContent=fmt(t.balance);$("balanceValue2").textContent=fmt(t.balance);
+ $("expenseValue").textContent=fmt(t.expense);$("expenseValue2").textContent=fmt(t.expense);
+ $("remainingValue").textContent=fmt(t.remaining);$("incomeValue").textContent=fmt(t.income);
+}
+function movementHTML(r,actions=true){
+ const sign=r.tipo==="receita"?"+":"−";
+ return `<article class="movement"><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${escapeHtml(r.data||"")}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar">×</button>`:""}</article>`;
+}
+function renderRecent(){const list=currentRows().slice(0,5);$("recentList").innerHTML=list.length?list.map(r=>movementHTML(r,false)).join():'<p class="empty">Ainda não existem movimentos neste mês.</p>';}
+function filteredRows(){
+ const q=$("searchMovement").value.trim().toLowerCase(), type=$("typeFilter").value, month=$("monthFilter").value;
+ return rows.filter(r=>(!q||[r.descricao,r.categoria,r.subcategoria,r.notas].join(" ").toLowerCase().includes(q))&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month)));
+}
+function renderMovements(){
+ const list=filteredRows();
+ $("movementRows").innerHTML=list.length?list.map(r=>`<tr><td>${escapeHtml(r.data)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}">✎</button><button class="icon-action delete" data-id="${r.id}">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
+ $("movementMobileList").innerHTML=list.map(r=>movementHTML(r)).join("");
+}
+function renderAnnual(){
+ const year=Number($("annualYear").value)||today.getFullYear(), cat=$("annualCategory").value, sub=$("annualSubcategory").value;
+ const list=rows.filter(r=>String(r.data).startsWith(String(year))&&r.tipo==="despesa"&&(!cat||r.categoria===cat)&&(!sub||r.subcategoria===sub));
+ $("annualExpenseTotal").textContent=fmt(list.reduce((s,r)=>s+money(r.valor),0));
+ const months=Array.from({length:12},(_,i)=>({label:new Intl.DateTimeFormat("pt-PT",{month:"short"}).format(new Date(year,i,1)),value:list.filter(r=>Number(String(r.data).slice(5,7))===i+1).reduce((s,r)=>s+money(r.valor),0)}));
+ const max=Math.max(1,...months.map(x=>x.value));
+ $("annualMonths").innerHTML=months.map(m=>`<div class="bar-row"><span>${m.label}</span><div class="bar-track"><i style="width:${m.value/max*100}%"></i></div><b>${fmt(m.value)}</b></div>`).join("");
+ const groups={};list.forEach(r=>groups[r.categoria]=(groups[r.categoria]||0)+money(r.valor));
+ $("categoryBreakdown").innerHTML=Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="breakdown-row"><span>${escapeHtml(k)}</span><strong>${fmt(v)}</strong></div>`).join("")||'<p class="empty">Sem despesas neste período.</p>';
+ const subs=[...new Set(rows.filter(r=>r.categoria===cat&&r.subcategoria).map(r=>r.subcategoria))].sort();
+ const old=$("annualSubcategory").value;
+ $("annualSubcategory").innerHTML='<option value="">Todas</option>'+subs.map(s=>`<option>${escapeHtml(s)}</option>`).join("");
+ if(subs.includes(old))$("annualSubcategory").value=old;
+}
+function openDialog(type="despesa",r=null){
+ $("movementForm").reset();$("movementId").value=r?.id||"";$("dialogTitle").textContent=r?"Editar movimento":"Novo movimento";
+ $("movementType").value=r?.tipo||type;$("movementCategory").value=r?.categoria||CATEGORIES[0];
+ $("movementSubcategory").value=r?.subcategoria||"";$("movementDescription").value=r?.descricao||"";
+ $("movementAmount").value=r?.valor??"";$("movementDate").value=r?.data||new Date().toISOString().slice(0,10);
+ $("movementNotes").value=r?.notas||"";$("formMessage").textContent="";
+ $("movementDialog").showModal();
+}
+async function saveMovement(e){
+ e.preventDefault();const id=$("movementId").value;
+ const payload={user_id:user.id,tipo:$("movementType").value,categoria:$("movementCategory").value,subcategoria:$("movementSubcategory").value.trim()||null,descricao:$("movementDescription").value.trim(),valor:Number($("movementAmount").value),data:$("movementDate").value,notas:$("movementNotes").value.trim()||null};
+ if(!payload.descricao||!payload.data||!(payload.valor>0))return;
+ $("saveMovement").disabled=true;
+ const result=id?await client.from("movimentos_novo").update(payload).eq("id",id).eq("user_id",user.id):await client.from("movimentos_novo").insert(payload);
+ $("saveMovement").disabled=false;
+ if(result.error){$("formMessage").textContent="Não foi possível guardar: "+result.error.message;return;}
+ $("movementDialog").close();toast("Movimento guardado.");await refresh();
+}
+async function deleteMovement(id){
+ if(!confirm("Queres apagar este movimento?"))return;
+ const {error}=await client.from("movimentos_novo").delete().eq("id",id).eq("user_id",user.id);
+ if(error){toast("Erro ao apagar: "+error.message,true);return;}toast("Movimento apagado.");await refresh();
+}
+function switchTab(tab){
+ activeTab=tab;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ ["home","movements","annual"].forEach(x=>$(x+"Tab").hidden=x!==tab);
+ if(tab==="movements")renderMovements();if(tab==="annual")renderAnnual();
+}
+
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});setAuthMessage(error?error.message:"A entrar... ",!!error);});
+$("signupBtn").addEventListener("click",async()=>{const {data,error}=await client.auth.signUp({email:$("email").value,password:$("password").value});setAuthMessage(error?error.message:(data.session?"Conta criada.":"Conta criada. Confirma o email para entrares."),!!error);});
+$("logoutBtn").addEventListener("click",()=>client.auth.signOut());
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.go)));
+$("prevMonth").addEventListener("click",()=>{const d=monthDate(selectedMonth);d.setMonth(d.getMonth()-1);selectedMonth=monthKey(d);renderAll();});
+$("nextMonth").addEventListener("click",()=>{const d=monthDate(selectedMonth);d.setMonth(d.getMonth()+1);selectedMonth=monthKey(d);renderAll();});
+$("addExpense").addEventListener("click",()=>openDialog("despesa"));$("addIncome").addEventListener("click",()=>openDialog("receita"));$("newMovement").addEventListener("click",()=>openDialog());
+$("closeDialog").addEventListener("click",()=>$("movementDialog").close());$("cancelDialog").addEventListener("click",()=>$("movementDialog").close());
+$("movementForm").addEventListener("submit",saveMovement);
+["searchMovement","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
+$("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option>${today.getFullYear()-i}</option>`).join("");
+$("annualCategory").addEventListener("change",()=>{ $("annualSubcategory").value="";renderAnnual();});
+$("annualSubcategory").addEventListener("change",renderAnnual);
+document.addEventListener("click",e=>{
+ const edit=e.target.closest(".edit"), del=e.target.closest(".delete"), cat=e.target.closest("[data-category]");
+ if(edit){const r=rows.find(x=>String(x.id)===edit.dataset.id);if(r)openDialog(r.tipo,r);}
+ if(del)deleteMovement(del.dataset.id);
+ if(cat){switchTab("movements");$("searchMovement").value=cat.dataset.category;renderMovements();}
+});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+init();
 })();

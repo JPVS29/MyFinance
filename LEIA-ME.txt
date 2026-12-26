@@ -1,0 +1,30 @@
+MYFINANCE — VERSÃO NOVA
+
+IMPORTANTE
+- Mantém o projeto Supabase atual.
+- O ficheiro config.js contém o URL e a chave pública (publishable) do projeto. Nunca uses uma chave service_role no frontend.
+- Esta versão usa exclusivamente a tabela public.movimentos_novo. A tabela antiga public.movimentos não é alterada nem consultada.
+- A tabela movimentos_novo já foi criada no Supabase. O ficheiro SUPABASE.sql reforça as permissões e políticas de segurança; não cria nem apaga movimentos.
+
+PASSOS
+1. Descompacta este ZIP.
+2. No GitHub, abre o repositório ligado ao projeto Vercel.
+3. Substitui os ficheiros antigos pelos ficheiros desta pasta (mantém todos juntos na raiz do repositório).
+4. Faz Commit/Push. O Vercel deverá publicar automaticamente.
+5. Testa o login, cria um movimento de teste e atualiza a página para confirmar que continua guardado.
+6. No iPhone, abre o endereço da app no Safari e escolhe Partilhar > Adicionar ao ecrã principal.
+
+FUNCIONALIDADES
+- Login e criação de conta Supabase Auth.
+- Movimentos de receita/despesa, editar e apagar.
+- Categorias, subcategorias, descrição, valor, data e notas.
+- Dashboard mensal e gráfico donut (vermelho = despesas; verde-escuro = saldo restante).
+- Navegação entre meses, pesquisa e filtros.
+- Análise anual por categoria/subcategoria.
+- Layout adaptável a PC e iPhone.
+- Sem orçamentos.
+
+NOTAS
+- A app lê e grava em public.movimentos_novo.
+- Não apagues a tabela antiga nem a nova.
+- Se o Supabase exigir confirmação de email, confirma o email antes de iniciar sessão.

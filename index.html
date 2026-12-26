@@ -1,50 +1,132 @@
 <!doctype html>
 <html lang="pt-PT">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.svg">
-<title>MyFinance</title><link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#174a86">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Minhas finanças</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <script defer src="./app.js"></script>
 </head>
 <body>
-<header><div class="brand"><span class="logo">M</span><div><b>MyFinance</b><small>O teu controlo financeiro</small></div></div><button id="logout" class="ghost hidden">Terminar sessão</button></header>
-<main>
-<section id="auth" class="panel auth">
-<h1>Bem-vindo ao MyFinance</h1><p>Entra na tua conta ou cria uma conta nova para sincronizar os teus dados.</p>
-<label>Email<input id="email" type="email" autocomplete="email" placeholder="teu@email.com"></label>
-<label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></label>
-<div class="actions"><button id="signin">Iniciar sessão</button><button id="signup" class="secondary">Criar conta</button></div>
-<p id="authmsg" class="hint" aria-live="polite"></p>
-</section>
-<div id="app" class="hidden">
-<section class="summary">
-<div class="sum"><span>Saldo do mês</span><strong id="balance">0,00 €</strong></div>
-<div class="sum"><span>Receitas</span><strong id="income">0,00 €</strong></div>
-<div class="sum"><span>Despesas</span><strong id="expense">0,00 €</strong></div>
-</section>
-<nav><button class="tab active" data-tab="movements">Movimentos</button><button class="tab" data-tab="budgets">Orçamentos</button></nav>
-<section id="movements" class="panel tabpage">
-<h2>Novo movimento</h2>
-<form id="movementForm" class="formgrid">
-<label>Tipo<select id="type"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
-<label>Valor (€)<input id="amount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label>
-<label class="wide">Descrição<input id="description" maxlength="120" required placeholder="Ex.: supermercado"></label>
-<label>Categoria<select id="category"></select></label>
-<label>Data<input id="date" type="date" required></label>
-<label class="wide">Notas (opcional)<input id="notes" maxlength="300" placeholder="Notas adicionais"></label>
-<button class="wide" type="submit">Guardar movimento</button>
-</form>
-<div class="listhead"><h2>Histórico</h2><input id="month" type="month" aria-label="Filtrar por mês"></div>
-<div id="transactions" class="transactions"><p class="hint">Ainda não existem movimentos.</p></div>
-</section>
-<section id="budgets" class="panel tabpage hidden">
-<h2>Orçamentos por categoria</h2><p class="hint">Define o limite mensal de cada categoria. Os valores ficam guardados na tua conta.</p>
-<div id="budgetList" class="budgetlist"></div>
-<button id="saveBudgets">Guardar orçamentos</button>
-</section>
-</div>
-</main>
-<footer>Os teus dados são guardados de forma privada na tua conta.</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="app.js"></script>
-</body></html>
+  <main class="shell">
+    <section id="authView" class="auth-card">
+      <div class="brand">💶 Minhas finanças 💶</div>
+      <p class="subtitle">Controla os teus gastos</p>
+      <h1>Entrar na tua conta</h1>
+      <form id="authForm">
+        <label>Email<input id="email" type="email" autocomplete="email" required></label>
+        <label>Palavra-passe<input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
+        <button class="primary" type="submit" id="loginBtn">Entrar</button>
+      </form>
+      <button class="link-button" id="signupBtn" type="button">Criar conta</button>
+      <p id="authMessage" class="message" aria-live="polite"></p>
+    </section>
+
+    <section id="appView" hidden>
+      <header class="app-header">
+        <div class="brand">💶 Minhas finanças 💶</div>
+        <p class="subtitle">Controla os teus gastos</p>
+        <button id="logoutBtn" class="logout">Terminar sessão</button>
+      </header>
+
+      <nav class="tabs" aria-label="Navegação principal">
+        <button class="tab active" data-tab="home">Início</button>
+        <button class="tab" data-tab="movements">Movimentos</button>
+        <button class="tab" data-tab="annual">Análise anual</button>
+      </nav>
+
+      <section id="homeTab" class="tab-panel">
+        <div class="month-nav">
+          <button id="prevMonth" aria-label="Mês anterior">‹</button>
+          <strong id="monthLabel"></strong>
+          <button id="nextMonth" aria-label="Mês seguinte">›</button>
+        </div>
+
+        <div class="category-shortcuts card">
+          <h2>Categorias</h2>
+          <div id="categoryGrid" class="category-grid"></div>
+        </div>
+
+        <div class="card summary-card">
+          <h2>Resumo mensal</h2>
+          <div class="chart-wrap">
+            <div id="donut" class="donut"><div class="donut-hole"><small>Saldo</small><strong id="balanceValue">0,00 €</strong></div></div>
+          </div>
+          <div class="legend">
+            <span><i class="dot expense-dot"></i>Despesas <b id="expenseValue">0,00 €</b></span>
+            <span><i class="dot balance-dot"></i>Saldo restante <b id="remainingValue">0,00 €</b></span>
+          </div>
+          <div class="totals">
+            <div><small>Receitas</small><strong id="incomeValue">0,00 €</strong></div>
+            <div><small>Despesas</small><strong id="expenseValue2">0,00 €</strong></div>
+            <div><small>Saldo</small><strong id="balanceValue2">0,00 €</strong></div>
+          </div>
+          <div class="actions">
+            <button class="expense-btn" id="addExpense">− Despesa</button>
+            <button class="income-btn" id="addIncome">+ Receita</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading"><h2>Últimos movimentos</h2><button class="text-button" data-go="movements">Ver todos</button></div>
+          <div id="recentList" class="movement-list"></div>
+        </div>
+      </section>
+
+      <section id="movementsTab" class="tab-panel" hidden>
+        <div class="card">
+          <div class="section-heading"><h2>Movimentos</h2><button class="primary small" id="newMovement">+ Adicionar</button></div>
+          <div class="filters">
+            <input id="searchMovement" type="search" placeholder="Pesquisar descrição ou categoria">
+            <select id="typeFilter"><option value="">Todos os tipos</option><option value="despesa">Despesas</option><option value="receita">Receitas</option></select>
+            <input id="monthFilter" type="month">
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Data</th><th>Categoria</th><th>Subcategoria</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody id="movementRows"></tbody></table>
+          </div>
+          <div id="movementMobileList" class="movement-list mobile-only"></div>
+        </div>
+      </section>
+
+      <section id="annualTab" class="tab-panel" hidden>
+        <div class="card">
+          <h2>Análise anual</h2>
+          <div class="filters annual-filters">
+            <label>Ano<select id="annualYear"></select></label>
+            <label>Categoria<select id="annualCategory"><option value="">Todas as categorias</option></select></label>
+            <label>Subcategoria<select id="annualSubcategory"><option value="">Todas</option></select></label>
+          </div>
+          <div class="annual-total"><small>Total de despesas no período</small><strong id="annualExpenseTotal">0,00 €</strong></div>
+          <div id="annualMonths" class="month-bars"></div>
+          <h3>Despesas por categoria</h3>
+          <div id="categoryBreakdown"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="movementDialog">
+    <form id="movementForm" method="dialog" class="dialog-form">
+      <div class="section-heading"><h2 id="dialogTitle">Novo movimento</h2><button type="button" class="close" id="closeDialog">×</button></div>
+      <input type="hidden" id="movementId">
+      <label>Tipo<select id="movementType" required><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
+      <label>Categoria<select id="movementCategory" required></select></label>
+      <label>Subcategoria<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..."></label>
+      <label>Descrição<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?" required></label>
+      <label>Valor (€)<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
+      <label>Data<input id="movementDate" type="date" required></label>
+      <label>Notas<textarea id="movementNotes" rows="2"></textarea></label>
+      <p id="formMessage" class="message"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button type="submit" class="primary" id="saveMovement">Guardar</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
