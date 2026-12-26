@@ -119,6 +119,7 @@ $("closeDialog").addEventListener("click",()=>$("movementDialog").close());$("ca
 $("movementForm").addEventListener("submit",saveMovement);
 ["searchMovement","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
 $("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option>${today.getFullYear()-i}</option>`).join("");
+$("annualYear").addEventListener("change",renderAnnual);
 $("annualCategory").addEventListener("change",()=>{ $("annualSubcategory").value="";renderAnnual();});
 $("annualSubcategory").addEventListener("change",renderAnnual);
 document.addEventListener("click",e=>{

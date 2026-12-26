@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO NOVA
+MYFINANCE — VERSÃO NOVA v4
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
@@ -20,7 +20,7 @@ FUNCIONALIDADES
 - Categorias, subcategorias, descrição, valor, data e notas.
 - Dashboard mensal e gráfico donut (vermelho = despesas; verde-escuro = saldo restante).
 - Navegação entre meses, pesquisa e filtros.
-- Análise anual por categoria/subcategoria.
+- Análise anual por categoria/subcategoria, com atualização imediata ao mudar o ano.
 - Layout adaptável a PC e iPhone.
 - Sem orçamentos.
 
