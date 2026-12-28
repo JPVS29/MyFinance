@@ -1,5 +1,5 @@
-const CACHE="myfinance-settings-v13";
-const FILES=["./","./index.html","./style.css?v=13","./app.js?v=13","./config.js","./manifest.json","./icon.svg"];
+const CACHE="myfinance-settings-v14";
+const FILES=["./","./index.html","./style.css?v=14","./app.js?v=14","./config.js","./manifest.json","./icon.svg"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{

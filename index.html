@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="stylesheet" href="./style.css?v=14">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=13"></script>
+  <script defer src="./app.js?v=14"></script>
 </head>
 <body>
   <main class="shell">
@@ -213,7 +213,7 @@
     <form id="movementForm" method="dialog" class="dialog-form">
       <div class="section-heading"><h2 id="dialogTitle">Novo movimento</h2><button type="button" class="close" id="closeDialog">×</button></div>
       <input type="hidden" id="movementId">
-      <label id="movementTypeField">Tipo (opcional)<select id="movementType"><option value="">Predefinido: Despesa</option><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
+      <label id="movementTypeField" hidden>Tipo (opcional)<select id="movementType"><option value="">Predefinido: Despesa</option><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
       <label id="movementCategoryField">Categoria *<select id="movementCategory" required><option value="" selected disabled>Seleciona uma categoria</option></select></label>
       <label id="movementSubcategoryField">Subcategoria (opcional)<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..."></label>
       <label id="movementDescriptionField">Descrição (opcional)<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?"></label>

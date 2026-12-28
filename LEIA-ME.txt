@@ -82,3 +82,11 @@ VERSÃO 13 — ATALHOS E FORMULÁRIO DE RECEITAS
 - O formulário de movimento no iPhone abre abaixo da Dynamic Island, respeita a área segura do ecrã e permite deslocamento interno quando necessário.
 - Atualizada a versão do CSS, JavaScript e service worker para renovar a cache.
 - Não é necessário alterar a base de dados nem executar SQL; a aplicação continua a usar public.movimentos_novo.
+
+
+VERSÃO 14 — AJUSTES NOS FORMULÁRIOS
+- No formulário de receita, “Ordenado” fica selecionado por predefinição ao criar uma nova receita. “Outras” continua disponível.
+- As notas das receitas passam a ser opcionais; a descrição (Ordenado/Outras) e o valor continuam obrigatórios.
+- No formulário de despesa, a opção Tipo deixa de aparecer. Este formulário guarda sempre o movimento como despesa.
+- A edição de receitas existentes continua a abrir o formulário de receita; a edição de despesas continua a abrir o formulário de despesa.
+- Atualizada a versão dos ficheiros e da cache do Service Worker. Não é necessário alterar o Supabase nem executar SQL.
