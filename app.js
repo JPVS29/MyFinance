@@ -216,7 +216,7 @@ function openDialog(type="",r=null){
  $("movementForm").reset();
  $("movementId").value=r?.id||"";
  const incomeMode=(r?.tipo||type)==="receita";
- $("dialogTitle").textContent=r?"Editar movimento":(incomeMode?"Adicionar receita":"Novo movimento");
+ $("dialogTitle").textContent=r?"Editar movimento":(incomeMode?"Adicionar receita":"Adicionar Despesa");
  $("movementType").value=r?.tipo||type||"";
  $("movementCategory").value=r?.categoria||"";
  $("movementSubcategory").value=r?.subcategoria||"";

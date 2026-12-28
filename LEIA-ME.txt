@@ -90,3 +90,11 @@ VERSÃO 14 — AJUSTES NOS FORMULÁRIOS
 - No formulário de despesa, a opção Tipo deixa de aparecer. Este formulário guarda sempre o movimento como despesa.
 - A edição de receitas existentes continua a abrir o formulário de receita; a edição de despesas continua a abrir o formulário de despesa.
 - Atualizada a versão dos ficheiros e da cache do Service Worker. Não é necessário alterar o Supabase nem executar SQL.
+
+
+VERSÃO 15 — TÍTULO DO FORMULÁRIO DE DESPESAS
+- Ao criar uma nova despesa, o título do formulário passa a ser “Adicionar Despesa”.
+- O formulário de receitas mantém o título “Adicionar receita”.
+- Ao editar qualquer movimento, o título continua a ser “Editar movimento”.
+- Atualizada a versão da cache e dos recursos para evitar carregar ficheiros antigos.
+- Não é necessário alterar o Supabase nem executar SQL.
