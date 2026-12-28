@@ -112,10 +112,41 @@ function drawCategoryDonut(donutId,totalId,legendId,groups,totalOverride){
 }
 function updateSubcategoryVisibility(clearIfHidden=false){
  const category=$("movementCategory").value;
- const hidden=category==="Pais"||category==="Euromilhões";
+ const incomeMode=$("movementForm").dataset.mode==="income";
+ const hidden=incomeMode||category==="Pais"||category==="Euromilhões";
  $("movementSubcategoryField").hidden=hidden;
  $("movementSubcategory").disabled=hidden;
  if(hidden&&clearIfHidden)$("movementSubcategory").value="";
+}
+function configureMovementForm(incomeMode){
+ const form=$("movementForm");
+ form.dataset.mode=incomeMode?"income":"expense";
+ $("movementTypeField").hidden=incomeMode;
+ $("movementType").disabled=incomeMode;
+ $("movementCategoryField").hidden=incomeMode;
+ $("movementCategory").disabled=incomeMode;
+ $("movementCategory").required=!incomeMode;
+ $("movementDescriptionField").hidden=incomeMode;
+ $("movementDescription").disabled=incomeMode;
+ $("incomeDescriptionField").hidden=!incomeMode;
+ $("incomeDescription").disabled=!incomeMode;
+ $("incomeDescription").required=incomeMode;
+ $("movementDateField").hidden=incomeMode;
+ $("movementDate").disabled=incomeMode;
+ $("movementNotes").required=incomeMode;
+ $("movementNotesLabel").textContent=incomeMode?"Notas *":"Notas (opcional)";
+ $("movementFormHint").textContent=incomeMode
+  ?"Para registar uma receita, seleciona Ordenado ou Outras, indica o valor e preenche as notas. Todos os campos são obrigatórios."
+  :"Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.";
+ if(incomeMode){
+  $("movementType").value="receita";
+  $("movementCategory").value="";
+  $("movementSubcategory").value="";
+  $("movementDate").value=localDateKey();
+ }else{
+  $("movementType").disabled=false;
+ }
+ updateSubcategoryVisibility(false);
 }
 
 function renderSummary(){
@@ -183,36 +214,43 @@ function localDateKey(date=new Date()){
 function openDialog(type="",r=null){
  $("movementForm").reset();
  $("movementId").value=r?.id||"";
- $("dialogTitle").textContent=r?"Editar movimento":"Novo movimento";
+ const incomeMode=(r?.tipo||type)==="receita";
+ $("dialogTitle").textContent=r?"Editar movimento":(incomeMode?"Adicionar receita":"Novo movimento");
  $("movementType").value=r?.tipo||type||"";
  $("movementCategory").value=r?.categoria||"";
  $("movementSubcategory").value=r?.subcategoria||"";
  $("movementDescription").value=r?.descricao||"";
+ $("incomeDescription").value=r&&incomeMode?( ["Ordenado","Outras"].includes(r.descricao)?r.descricao:"Outras" ):"";
  $("movementAmount").value=r?.valor??"";
  $("movementDate").value=r?.data||"";
  $("movementNotes").value=r?.notas||"";
  $("formMessage").textContent="";
- updateSubcategoryVisibility(false);
+ configureMovementForm(incomeMode);
  $("movementDialog").showModal();
 }
 async function saveMovement(e){
  e.preventDefault();
  const id=$("movementId").value;
- const category=$("movementCategory").value;
- const subcategory=$("movementSubcategory").value.trim();
+ const incomeMode=$("movementForm").dataset.mode==="income";
+ const category=incomeMode?"Receitas":$("movementCategory").value;
+ const subcategory=incomeMode?"":$("movementSubcategory").value.trim();
  const amount=Number($("movementAmount").value);
- if(!category){$("formMessage").textContent="Seleciona uma categoria.";return;}
+ if(!incomeMode&&!category){$("formMessage").textContent="Seleciona uma categoria.";return;}
  if(!(amount>0)||!Number.isFinite(amount)){$("formMessage").textContent="Indica um valor superior a zero.";return;}
- const description=$("movementDescription").value.trim();
+ const incomeDescription=$("incomeDescription").value;
+ const notes=$("movementNotes").value.trim();
+ if(incomeMode&&!incomeDescription){$("formMessage").textContent="Seleciona Ordenado ou Outras.";return;}
+ if(incomeMode&&!notes){$("formMessage").textContent="Preenche as notas.";return;}
+ const description=incomeMode?incomeDescription:$("movementDescription").value.trim();
  const payload={
   user_id:user.id,
-  tipo:$("movementType").value||"despesa",
+  tipo:incomeMode?"receita":($("movementType").value||"despesa"),
   categoria:category,
   subcategoria:subcategory||null,
   descricao:description||subcategory||category,
   valor:amount,
-  data:$("movementDate").value||localDateKey(),
-  notas:$("movementNotes").value.trim()||null
+  data:incomeMode?localDateKey():($("movementDate").value||localDateKey()),
+  notas:notes||null
  };
  $("saveMovement").disabled=true;
  try{
@@ -346,6 +384,14 @@ $("annualYear").addEventListener("input",updateAnnualYear);
 document.addEventListener("change",e=>{if(e.target && e.target.id==="annualYear") renderAnnual(Number(e.target.value));},true);
 $("annualCategory").addEventListener("change",()=>renderAnnual());
 $("movementCategory").addEventListener("change",()=>updateSubcategoryVisibility(true));
+$("movementType").addEventListener("change",()=>{
+ if($("movementType").value==="receita"){
+  $("dialogTitle").textContent="Adicionar receita";
+  configureMovementForm(true);
+ }else{
+  configureMovementForm(false);
+ }
+});
 $("monthlyChartToggle").addEventListener("click",()=>{monthlyChartVisible=!monthlyChartVisible;renderMonthlyAnalysis();});
 $("annualChartToggle").addEventListener("click",()=>{annualChartVisible=!annualChartVisible;renderAnnual();});
 document.addEventListener("click",e=>{

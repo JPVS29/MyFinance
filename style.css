@@ -268,3 +268,20 @@ html[data-theme="dark"] .annual-year-picker select{background:var(--soft);color:
 }
 #incomeValue{color:#16834d}
 html[data-theme="dark"] #incomeValue{color:#4ade80}
+
+/* Versão 13 — ações rápidas junto às categorias e modal seguro no iPhone */
+.home-actions{max-width:650px;margin:0 auto 16px}
+@media(max-width:720px){
+  #movementDialog[open]{
+    position:fixed;
+    inset-inline:0;
+    inset-block-start:max(64px,calc(env(safe-area-inset-top,0px) + 10px));
+    margin:0 auto;
+    max-height:calc(100vh - 90px);
+    max-height:calc(100dvh - max(64px,calc(env(safe-area-inset-top,0px) + 10px)) - 18px);
+    max-width:calc(100vw - 20px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .dialog-form{padding:18px}
+}

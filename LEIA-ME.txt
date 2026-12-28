@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO 12
+MYFINANCE — VERSÃO 13
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
@@ -72,3 +72,13 @@ VERSÃO 12 — GRÁFICOS E FORMULÁRIO
 - Novo movimento: apenas Categoria e Valor são obrigatórios. Tipo, subcategoria, descrição, data e notas são opcionais; tipo predefinido Despesa, data predefinida hoje e descrição predefinida com a subcategoria ou categoria.
 - Para as categorias Pais e Euromilhões, o campo Subcategoria fica oculto.
 - A aplicação continua a usar public.movimentos_novo. Não é necessário executar SQL.
+
+
+VERSÃO 13 — ATALHOS E FORMULÁRIO DE RECEITAS
+- No Início, os botões Despesa e Receita passam para imediatamente abaixo das categorias.
+- Ao adicionar uma receita, o formulário mostra apenas Descrição (Ordenado ou Outras), Valor e Notas. Os três campos são obrigatórios.
+- A receita é guardada automaticamente com o tipo Receita, categoria interna “Receitas” e data do dia.
+- Nos movimentos de despesa, mantém-se a regra anterior: apenas Categoria e Valor são obrigatórios.
+- O formulário de movimento no iPhone abre abaixo da Dynamic Island, respeita a área segura do ecrã e permite deslocamento interno quando necessário.
+- Atualizada a versão do CSS, JavaScript e service worker para renovar a cache.
+- Não é necessário alterar a base de dados nem executar SQL; a aplicação continua a usar public.movimentos_novo.

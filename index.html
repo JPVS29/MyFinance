@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=12"></script>
+  <script defer src="./app.js?v=13"></script>
 </head>
 <body>
   <main class="shell">
@@ -59,6 +59,11 @@
           <div id="moreCategories" class="category-more" hidden></div>
         </div>
 
+        <div class="actions home-actions">
+          <button class="expense-btn" id="addExpense">− Despesa</button>
+          <button class="income-btn" id="addIncome">+ Receita</button>
+        </div>
+
         <div class="card summary-card">
           <h2>Resumo mensal</h2>
           <div class="category-chart-layout home-category-chart">
@@ -69,10 +74,6 @@
             <div><small>Receitas</small><strong id="incomeValue">0,00 €</strong></div>
             <div><small>Despesas</small><strong id="expenseValue2">0,00 €</strong></div>
             <div><small>Saldo</small><strong id="balanceValue2">0,00 €</strong></div>
-          </div>
-          <div class="actions">
-            <button class="expense-btn" id="addExpense">− Despesa</button>
-            <button class="income-btn" id="addIncome">+ Receita</button>
           </div>
         </div>
 
@@ -212,14 +213,15 @@
     <form id="movementForm" method="dialog" class="dialog-form">
       <div class="section-heading"><h2 id="dialogTitle">Novo movimento</h2><button type="button" class="close" id="closeDialog">×</button></div>
       <input type="hidden" id="movementId">
-      <label>Tipo (opcional)<select id="movementType"><option value="">Predefinido: Despesa</option><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
-      <label>Categoria *<select id="movementCategory" required><option value="" selected disabled>Seleciona uma categoria</option></select></label>
+      <label id="movementTypeField">Tipo (opcional)<select id="movementType"><option value="">Predefinido: Despesa</option><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
+      <label id="movementCategoryField">Categoria *<select id="movementCategory" required><option value="" selected disabled>Seleciona uma categoria</option></select></label>
       <label id="movementSubcategoryField">Subcategoria (opcional)<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..."></label>
-      <label>Descrição (opcional)<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?"></label>
-      <label>Valor (€) *<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
-      <label>Data (opcional)<input id="movementDate" type="date"></label>
-      <label>Notas<textarea id="movementNotes" rows="2"></textarea></label>
-      <p class="movement-form-hint">Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.</p>
+      <label id="movementDescriptionField">Descrição (opcional)<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?"></label>
+      <label id="incomeDescriptionField" hidden>Descrição *<select id="incomeDescription" disabled><option value="" selected disabled>Seleciona uma opção</option><option value="Ordenado">Ordenado</option><option value="Outras">Outras</option></select></label>
+      <label id="movementAmountField">Valor (€) *<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
+      <label id="movementDateField">Data (opcional)<input id="movementDate" type="date"></label>
+      <label id="movementNotesField"><span id="movementNotesLabel">Notas (opcional)</span><textarea id="movementNotes" rows="2"></textarea></label>
+      <p id="movementFormHint" class="movement-form-hint">Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.</p>
       <p id="formMessage" class="message"></p>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button type="submit" class="primary" id="saveMovement">Guardar</button></div>
     </form>
