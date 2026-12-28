@@ -225,3 +225,46 @@ html[data-theme="dark"] .monthly-stat.expense strong{color:#fb7185}
 
 .movement-form-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
 html[data-theme="dark"] .movement-form-hint{color:var(--muted)}
+
+/* Versão 12 — gráficos por categoria e formulário simplificado */
+.category-chart-layout{
+  display:grid;
+  grid-template-columns:minmax(170px,220px) minmax(0,1fr);
+  align-items:center;
+  gap:20px;
+  padding:10px 0;
+}
+.category-chart-layout .donut{width:200px;height:200px;justify-self:center}
+.category-chart-legend{display:flex;flex-direction:column;gap:9px;min-width:0;max-height:310px;overflow:auto;padding:3px 4px}
+.chart-legend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px}
+.chart-legend-row:last-child{border-bottom:0}
+.chart-legend-row>span{display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
+.chart-legend-row>strong{white-space:nowrap;font-size:12px;color:var(--text)}
+.chart-legend-row small{color:var(--muted);font-weight:500;margin-left:4px}
+.category-color-dot{display:inline-block;width:11px;height:11px;flex:0 0 11px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.monthly-category-heading .category-color-dot{margin-right:7px}
+.analysis-chart-panel{margin-top:22px;padding-top:17px;border-top:1px solid var(--border)}
+.analysis-chart-panel h3{margin:0 0 10px;color:var(--heading);font-size:16px}
+.chart-toggle{display:block;width:min(260px,100%);margin:24px auto 0}
+.annual-title-row{align-items:center;margin-bottom:12px}
+.annual-title-row h2{margin:0}
+.annual-year-picker{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+.annual-year-picker select{border:1px solid var(--border);border-radius:9px;padding:9px 12px;background:var(--card-bg);color:var(--text);font:inherit;font-weight:700}
+.annual-filters{margin-top:14px}
+.annual-filters label{max-width:320px}
+html[data-theme="dark"] .chart-legend-row{border-color:var(--border)}
+html[data-theme="dark"] .chart-legend-row>strong{color:var(--text)}
+html[data-theme="dark"] .annual-year-picker select{background:var(--soft);color:var(--text);border-color:var(--border)}
+@media(max-width:720px){
+  .category-chart-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+  .category-chart-layout .donut{width:190px;height:190px}
+  .category-chart-legend{max-height:260px;width:100%}
+  .annual-title-row{gap:10px}
+  .annual-title-row h2{font-size:17px}
+  .annual-year-picker{font-size:12px}
+  .annual-year-picker select{padding:8px 9px}
+  .annual-filters label{max-width:none}
+  .chart-toggle{width:100%}
+}
+#incomeValue{color:#16834d}
+html[data-theme="dark"] #incomeValue{color:#4ade80}

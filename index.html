@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=12">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=11"></script>
+  <script defer src="./app.js?v=12"></script>
 </head>
 <body>
   <main class="shell">
@@ -61,12 +61,9 @@
 
         <div class="card summary-card">
           <h2>Resumo mensal</h2>
-          <div class="chart-wrap">
-            <div id="donut" class="donut"><div class="donut-hole"><small>Saldo</small><strong id="balanceValue">0,00 €</strong></div></div>
-          </div>
-          <div class="legend">
-            <span><i class="dot expense-dot"></i>Despesas <b id="expenseValue">0,00 €</b></span>
-            <span><i class="dot balance-dot"></i>Saldo restante <b id="remainingValue">0,00 €</b></span>
+          <div class="category-chart-layout home-category-chart">
+            <div id="donut" class="donut"><div class="donut-hole"><small>Despesas</small><strong id="homeChartTotal">0,00 €</strong></div></div>
+            <div id="homeCategoryLegend" class="category-chart-legend"></div>
           </div>
           <div class="totals">
             <div><small>Receitas</small><strong id="incomeValue">0,00 €</strong></div>
@@ -111,22 +108,39 @@
           <div id="monthlyTotals" class="monthly-totals"></div>
           <h3>Despesas por categoria</h3>
           <div id="monthlyCategoryBreakdown" class="monthly-category-breakdown"></div>
+          <div id="monthlyChartPanel" class="analysis-chart-panel" hidden>
+            <h3>Gráfico mensal</h3>
+            <div class="category-chart-layout">
+              <div id="monthlyDonut" class="donut"><div class="donut-hole"><small>Despesas</small><strong id="monthlyChartTotal">0,00 €</strong></div></div>
+              <div id="monthlyChartLegend" class="category-chart-legend"></div>
+            </div>
+          </div>
+          <button id="monthlyChartToggle" class="primary chart-toggle" type="button" aria-expanded="false">▥ Analisar gráfico</button>
         </div>
       </section>
 
       <section id="annualTab" class="tab-panel" hidden>
         <div class="card">
-          <h2>Análise anual</h2>
+          <div class="section-heading annual-title-row">
+            <h2>Análise anual</h2>
+            <label class="annual-year-picker">Ano<select id="annualYear"></select></label>
+          </div>
           <div class="filters annual-filters">
-            <label>Ano<select id="annualYear"></select></label>
             <label>Categoria<select id="annualCategory"><option value="">Todas as categorias</option></select></label>
-            <label>Subcategoria<select id="annualSubcategory"><option value="">Todas</option></select></label>
           </div>
           <div class="annual-total"><small>Total de despesas do ano</small><strong id="annualYearTotal">0,00 €</strong></div>
-          <div class="annual-total"><small>Total de despesas com os filtros selecionados</small><strong id="annualExpenseTotal">0,00 €</strong></div>
+          <h3>Despesas por mês</h3>
           <div id="annualMonths" class="month-bars"></div>
           <h3>Despesas por categoria</h3>
           <div id="categoryBreakdown"></div>
+          <div id="annualChartPanel" class="analysis-chart-panel" hidden>
+            <h3>Gráfico anual</h3>
+            <div class="category-chart-layout">
+              <div id="annualDonut" class="donut"><div class="donut-hole"><small>Despesas</small><strong id="annualChartTotal">0,00 €</strong></div></div>
+              <div id="annualChartLegend" class="category-chart-legend"></div>
+            </div>
+          </div>
+          <button id="annualChartToggle" class="primary chart-toggle" type="button" aria-expanded="false">▥ Analisar gráfico</button>
         </div>
       </section>
 
@@ -198,14 +212,14 @@
     <form id="movementForm" method="dialog" class="dialog-form">
       <div class="section-heading"><h2 id="dialogTitle">Novo movimento</h2><button type="button" class="close" id="closeDialog">×</button></div>
       <input type="hidden" id="movementId">
-      <label>Tipo (opcional)<select id="movementType"><option value="despesa">Despesa (predefinido)</option><option value="receita">Receita</option></select></label>
-      <label>Categoria (opcional)<select id="movementCategory"><option value="">Não especificada</option></select></label>
-      <label>Subcategoria *<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..." required></label>
+      <label>Tipo (opcional)<select id="movementType"><option value="">Predefinido: Despesa</option><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
+      <label>Categoria *<select id="movementCategory" required><option value="" selected disabled>Seleciona uma categoria</option></select></label>
+      <label id="movementSubcategoryField">Subcategoria (opcional)<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..."></label>
       <label>Descrição (opcional)<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?"></label>
       <label>Valor (€) *<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
       <label>Data (opcional)<input id="movementDate" type="date"></label>
       <label>Notas<textarea id="movementNotes" rows="2"></textarea></label>
-      <p class="movement-form-hint">Só a subcategoria e o valor são obrigatórios. Os restantes campos são opcionais.</p>
+      <p class="movement-form-hint">Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.</p>
       <p id="formMessage" class="message"></p>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button type="submit" class="primary" id="saveMovement">Guardar</button></div>
     </form>

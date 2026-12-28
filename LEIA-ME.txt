@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO 11
+MYFINANCE — VERSÃO 12
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
@@ -55,10 +55,20 @@ VERSÃO 11 — ALTERAÇÕES
 - Dez cores principais disponíveis nas Definições.
 - Perfil com data de nascimento e idade calculada automaticamente; os dados ficam guardados nos metadados do perfil Supabase.
 - Atalhos de categorias no Início mostram uma linha com as cinco categorias mais usadas; a seta abre as restantes por frequência de utilização.
-- No formulário de movimentos, apenas subcategoria e valor são obrigatórios. Tipo, categoria, descrição, data e notas são opcionais; quando não são preenchidos, a aplicação usa valores de recurso compatíveis com a tabela existente (Despesa, Outros, subcategoria como descrição e data atual).
+- Na versão 11, o formulário exigia subcategoria e valor. Esta regra foi substituída na versão 12: agora apenas categoria e valor são obrigatórios.
 - Novo separador Análise mensal, com receitas, despesas, saldo e despesas por categoria para o mês selecionado.
 - A navegação do mês é partilhada entre o Início e a Análise mensal.
 - Atualizada a cache da aplicação para a versão 11.
 
 INSTALAÇÃO
 Substitui todos os ficheiros do repositório pelos desta versão e faz Commit/Push. Não é necessário executar SQL nem alterar o projeto Supabase. A app continua a usar public.movimentos_novo.
+
+
+VERSÃO 12 — GRÁFICOS E FORMULÁRIO
+- Cores próprias e consistentes para cada categoria; o verde mantém-se reservado aos valores de receitas.
+- Gráfico circular do resumo mensal apresenta as despesas distribuídas por categoria.
+- Análise mensal e anual incluem o botão “Analisar gráfico” no final da página para abrir/ocultar o respetivo gráfico circular.
+- Análise anual: seletor de ano ao lado do título, mantém o total anual e filtro por categoria; removidos subcategoria e total filtrado.
+- Novo movimento: apenas Categoria e Valor são obrigatórios. Tipo, subcategoria, descrição, data e notas são opcionais; tipo predefinido Despesa, data predefinida hoje e descrição predefinida com a subcategoria ou categoria.
+- Para as categorias Pais e Euromilhões, o campo Subcategoria fica oculto.
+- A aplicação continua a usar public.movimentos_novo. Não é necessário executar SQL.
