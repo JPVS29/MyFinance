@@ -102,3 +102,126 @@ html[data-theme="dark"] .settings-form input::placeholder{color:var(--muted)}
   .theme-choice{font-size:12px;padding:10px 4px}
   .app-footer{padding:18px 0 8px}
 }
+
+/* Versão 11 — análise mensal, categorias compactas e tema escuro neutro */
+.category-shortcut-row{display:flex;align-items:center;gap:10px;min-width:0}
+.category-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;flex:1;min-width:0}
+.category-item{min-width:0;padding:2px}
+.category-item span{width:44px;height:44px}
+.category-item small{line-height:1.2}
+.category-expand{flex:0 0 38px;width:38px;height:38px;border:1px solid var(--border);border-radius:50%;background:var(--soft);color:var(--primary);font-size:27px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .15s,transform .15s}
+.category-expand:hover{background:var(--primary);color:#fff}
+.category-more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.category-more[hidden]{display:none!important}
+.profile-age-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;color:var(--muted);font-size:13px}
+.profile-age-line strong{color:var(--text);font-size:14px}
+.monthly-month-nav{margin-top:8px}
+.monthly-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}
+.monthly-stat{display:flex;flex-direction:column;gap:7px;min-width:0;padding:16px;border:1px solid var(--border);border-radius:13px;background:var(--soft)}
+.monthly-stat small{color:var(--muted);font-size:13px}
+.monthly-stat strong{font-size:clamp(15px,2.4vw,22px);overflow-wrap:anywhere}
+.monthly-stat.income strong{color:#16834d}
+.monthly-stat.expense strong{color:#c62828}
+.monthly-stat.balance strong{color:var(--primary)}
+.monthly-category-breakdown{display:flex;flex-direction:column;gap:15px}
+.monthly-category-row{display:flex;flex-direction:column;gap:7px}
+.monthly-category-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.monthly-category-heading>span{min-width:0;overflow-wrap:anywhere}
+.monthly-category-heading>strong{white-space:nowrap;color:var(--text)}
+.monthly-category-heading small{color:var(--muted);font-weight:500;margin-left:5px}
+.monthly-category-row .bar-track{height:10px;background:var(--soft)}
+.monthly-category-row .bar-track i{background:var(--primary)}
+
+/* O modo escuro usa cinzentos neutros, quase pretos, sem dominante azul. */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --page-bg:#111214;
+  --card-bg:#1b1d20;
+  --text:#f1f1f2;
+  --heading:#fafafa;
+  --muted:#a1a1aa;
+  --border:#34363a;
+  --soft:#25272b;
+}
+html[data-theme="dark"] body{background:var(--page-bg);color:var(--text)}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .auth-card,
+html[data-theme="dark"] .tabs,
+html[data-theme="dark"] .month-nav button,
+html[data-theme="dark"] dialog{background:var(--card-bg);color:var(--text)}
+html[data-theme="dark"] .brand,
+html[data-theme="dark"] .month-nav,
+html[data-theme="dark"] .month-nav button,
+html[data-theme="dark"] .annual-total strong,
+html[data-theme="dark"] .tab{color:var(--primary)}
+html[data-theme="dark"] .subtitle,
+html[data-theme="dark"] .card h2,
+html[data-theme="dark"] .auth-card h1,
+html[data-theme="dark"] .dialog-form h2,
+html[data-theme="dark"] .setting-label{color:var(--heading)}
+html[data-theme="dark"] .tab.active,
+html[data-theme="dark"] .primary,
+html[data-theme="dark"] .logout,
+html[data-theme="dark"] .theme-choice.selected{color:#fff;background:var(--primary)}
+html[data-theme="dark"] .totals div,
+html[data-theme="dark"] .annual-total,
+html[data-theme="dark"] .category-item span,
+html[data-theme="dark"] .icon-action,
+html[data-theme="dark"] .secondary,
+html[data-theme="dark"] .theme-choice,
+html[data-theme="dark"] .filters input,
+html[data-theme="dark"] .filters select,
+html[data-theme="dark"] .settings-form input,
+html[data-theme="dark"] .dialog-form input,
+html[data-theme="dark"] .dialog-form select,
+html[data-theme="dark"] .dialog-form textarea,
+html[data-theme="dark"] .monthly-stat{background:var(--soft);color:var(--text);border-color:var(--border)}
+html[data-theme="dark"] .settings-form input[readonly]{background:#222428}
+html[data-theme="dark"] .donut:before{background:var(--card-bg)}
+html[data-theme="dark"] .donut-hole strong,
+html[data-theme="dark"] .legend b,
+html[data-theme="dark"] .totals strong,
+html[data-theme="dark"] .movement-main strong,
+html[data-theme="dark"] .breakdown-row strong,
+html[data-theme="dark"] .monthly-category-heading>strong,
+html[data-theme="dark"] .profile-age-line strong{color:var(--text)}
+html[data-theme="dark"] .movement small,
+html[data-theme="dark"] .empty,
+html[data-theme="dark"] .totals small,
+html[data-theme="dark"] .legend,
+html[data-theme="dark"] .account-line span,
+html[data-theme="dark"] .monthly-stat small,
+html[data-theme="dark"] .monthly-category-heading small{color:var(--muted)}
+html[data-theme="dark"] .movement,
+html[data-theme="dark"] th,
+html[data-theme="dark"] td,
+html[data-theme="dark"] .breakdown-row,
+html[data-theme="dark"] .account-line{border-color:var(--border)}
+html[data-theme="dark"] .bar-track{background:#3a3c40}
+html[data-theme="dark"] .settings-form label,
+html[data-theme="dark"] .dialog-form label{color:var(--muted)}
+html[data-theme="dark"] .settings-form input::placeholder,
+html[data-theme="dark"] .dialog-form input::placeholder,
+html[data-theme="dark"] .dialog-form textarea::placeholder{color:var(--muted)}
+html[data-theme="dark"] .close,
+html[data-theme="dark"] .category-expand{background:var(--soft);color:var(--text);border-color:var(--border)}
+html[data-theme="dark"] .category-more{border-color:var(--border)}
+html[data-theme="dark"] .profile-age-line{color:var(--muted)}
+html[data-theme="dark"] .monthly-stat.income strong{color:#4ade80}
+html[data-theme="dark"] .monthly-stat.expense strong{color:#fb7185}
+
+@media(max-width:720px){
+  .category-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 2px}
+  .category-more{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px}
+  .category-item span{width:40px;height:40px;font-size:21px}
+  .category-item small{font-size:10px}
+  .category-expand{width:34px;height:34px;flex-basis:34px}
+  .monthly-totals{gap:7px}
+  .monthly-stat{padding:11px 8px}
+  .monthly-stat small{font-size:11px}
+  .monthly-stat strong{font-size:13px}
+  .tab{font-size:clamp(10px,2.7vw,12px);padding:10px 3px;white-space:nowrap}
+}
+
+.movement-form-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+html[data-theme="dark"] .movement-form-hint{color:var(--muted)}

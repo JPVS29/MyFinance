@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=11">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=10"></script>
+  <script defer src="./app.js?v=11"></script>
 </head>
 <body>
   <main class="shell">
@@ -39,6 +39,7 @@
       <nav class="tabs" aria-label="Navegação principal">
         <button class="tab active" data-tab="home">Início</button>
         <button class="tab" data-tab="movements">Movimentos</button>
+        <button class="tab" data-tab="monthly">Análise mensal</button>
         <button class="tab" data-tab="annual">Análise anual</button>
       </nav>
 
@@ -51,7 +52,11 @@
 
         <div class="category-shortcuts card">
           <h2>Categorias</h2>
-          <div id="categoryGrid" class="category-grid"></div>
+          <div class="category-shortcut-row">
+            <div id="categoryGrid" class="category-grid"></div>
+            <button id="categoryExpand" class="category-expand" type="button" aria-label="Ver restantes categorias" aria-expanded="false" title="Ver restantes categorias">›</button>
+          </div>
+          <div id="moreCategories" class="category-more" hidden></div>
         </div>
 
         <div class="card summary-card">
@@ -95,6 +100,20 @@
         </div>
       </section>
 
+      <section id="monthlyTab" class="tab-panel" hidden>
+        <div class="card monthly-analysis-card">
+          <h2>Análise mensal</h2>
+          <div class="month-nav monthly-month-nav">
+            <button id="monthlyPrevMonth" aria-label="Mês anterior">‹</button>
+            <strong id="monthlyMonthLabel"></strong>
+            <button id="monthlyNextMonth" aria-label="Mês seguinte">›</button>
+          </div>
+          <div id="monthlyTotals" class="monthly-totals"></div>
+          <h3>Despesas por categoria</h3>
+          <div id="monthlyCategoryBreakdown" class="monthly-category-breakdown"></div>
+        </div>
+      </section>
+
       <section id="annualTab" class="tab-panel" hidden>
         <div class="card">
           <h2>Análise anual</h2>
@@ -118,6 +137,8 @@
             <form id="profileForm" class="settings-form">
               <label>Nome<input id="profileName" type="text" maxlength="80" placeholder="O teu nome"></label>
               <label>Email da conta<input id="profileEmail" type="email" readonly></label>
+              <label>Data de nascimento<input id="profileBirthDate" type="date" autocomplete="bday"></label>
+              <div class="profile-age-line"><span>Idade</span><strong id="profileAge">Por indicar</strong></div>
               <div class="settings-actions"><button class="primary small" type="submit" id="saveProfile">Guardar perfil</button></div>
               <p id="profileMessage" class="message" aria-live="polite"></p>
             </form>
@@ -141,6 +162,11 @@
                 <button type="button" class="color-choice" data-accent="#169eb3" style="--swatch:#169eb3" aria-label="Turquesa" title="Turquesa"></button>
                 <button type="button" class="color-choice" data-accent="#219a69" style="--swatch:#219a69" aria-label="Verde" title="Verde"></button>
                 <button type="button" class="color-choice" data-accent="#ed8734" style="--swatch:#ed8734" aria-label="Laranja" title="Laranja"></button>
+                <button type="button" class="color-choice" data-accent="#d9485f" style="--swatch:#d9485f" aria-label="Vermelho" title="Vermelho"></button>
+                <button type="button" class="color-choice" data-accent="#d946a6" style="--swatch:#d946a6" aria-label="Rosa" title="Rosa"></button>
+                <button type="button" class="color-choice" data-accent="#b58900" style="--swatch:#b58900" aria-label="Amarelo" title="Amarelo"></button>
+                <button type="button" class="color-choice" data-accent="#64748b" style="--swatch:#64748b" aria-label="Cinza" title="Cinza"></button>
+                <button type="button" class="color-choice" data-accent="#3b82f6" style="--swatch:#3b82f6" aria-label="Azul claro" title="Azul claro"></button>
               </div>
             </div>
           </div>
@@ -172,13 +198,14 @@
     <form id="movementForm" method="dialog" class="dialog-form">
       <div class="section-heading"><h2 id="dialogTitle">Novo movimento</h2><button type="button" class="close" id="closeDialog">×</button></div>
       <input type="hidden" id="movementId">
-      <label>Tipo<select id="movementType" required><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
-      <label>Categoria<select id="movementCategory" required></select></label>
-      <label>Subcategoria<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..."></label>
-      <label>Descrição<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?" required></label>
-      <label>Valor (€)<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
-      <label>Data<input id="movementDate" type="date" required></label>
+      <label>Tipo (opcional)<select id="movementType"><option value="despesa">Despesa (predefinido)</option><option value="receita">Receita</option></select></label>
+      <label>Categoria (opcional)<select id="movementCategory"><option value="">Não especificada</option></select></label>
+      <label>Subcategoria *<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..." required></label>
+      <label>Descrição (opcional)<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?"></label>
+      <label>Valor (€) *<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
+      <label>Data (opcional)<input id="movementDate" type="date"></label>
       <label>Notas<textarea id="movementNotes" rows="2"></textarea></label>
+      <p class="movement-form-hint">Só a subcategoria e o valor são obrigatórios. Os restantes campos são opcionais.</p>
       <p id="formMessage" class="message"></p>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button type="submit" class="primary" id="saveMovement">Guardar</button></div>
     </form>

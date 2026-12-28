@@ -9,7 +9,7 @@ const today = new Date();
 const monthKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 const monthDate = key => { const [y,m]=key.split("-").map(Number); return new Date(y,m-1,1); };
 const monthName = d => new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric"}).format(d);
-let client, user=null, rows=[], selectedMonth=monthKey(today), activeTab="home";
+let client, user=null, rows=[], selectedMonth=monthKey(today), activeTab="home", categoriesExpanded=false;
 const PREF_KEY="myfinance_preferences_v1";
 const DEFAULT_PREFS={theme:"auto",accent:"#174a86"};
 let prefs={...DEFAULT_PREFS};
@@ -38,12 +38,36 @@ async function loadRows(){
  rows=data||[];
 }
 async function refresh(){await loadRows();renderAll();}
-function renderAll(){renderMonth();renderCategories();renderSummary();renderRecent();renderMovements();renderAnnual();}
-function renderMonth(){$("monthLabel").textContent=monthName(monthDate(selectedMonth));}
+function renderAll(){renderMonth();renderCategories();renderSummary();renderRecent();renderMovements();renderMonthlyAnalysis();renderAnnual();}
+function renderMonth(){
+ const label=monthName(monthDate(selectedMonth));
+ $("monthLabel").textContent=label;
+ $("monthlyMonthLabel").textContent=label;
+}
+function rankedCategories(){
+ const counts=new Map(CATEGORIES.map(c=>[c,0]));
+ rows.forEach(r=>{if(counts.has(r.categoria))counts.set(r.categoria,counts.get(r.categoria)+1);});
+ return CATEGORIES.map((category,index)=>({category,index,count:counts.get(category)||0}))
+  .sort((a,b)=>b.count-a.count||a.index-b.index).map(x=>x.category);
+}
+function categoryButtons(list){
+ return list.map(c=>`<button class="category-item" data-category="${escapeHtml(c)}"><span>${ICONS[c]||"📁"}</span><small>${escapeHtml(c)}</small></button>`).join("");
+}
 function renderCategories(){
- $("categoryGrid").innerHTML=CATEGORIES.map(c=>`<button class="category-item" data-category="${escapeHtml(c)}"><span>${ICONS[c]||"📁"}</span><small>${escapeHtml(c)}</small></button>`).join("");
- $("movementCategory").innerHTML=CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+ const ordered=rankedCategories(), popular=ordered.slice(0,5), remaining=ordered.slice(5);
+ const movementCategory=$("movementCategory").value;
+ const annualCategory=$("annualCategory").value;
+ $("categoryGrid").innerHTML=categoryButtons(popular);
+ $("moreCategories").innerHTML=categoryButtons(remaining);
+ $("moreCategories").hidden=!categoriesExpanded;
+ $("categoryExpand").setAttribute("aria-expanded",categoriesExpanded?"true":"false");
+ $("categoryExpand").setAttribute("aria-label",categoriesExpanded?"Ocultar restantes categorias":"Ver restantes categorias");
+ $("categoryExpand").title=categoriesExpanded?"Ocultar categorias":"Ver restantes categorias";
+ $("categoryExpand").textContent=categoriesExpanded?"‹":"›";
+ $("movementCategory").innerHTML='<option value="">Não especificada</option>'+CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+ if(CATEGORIES.includes(movementCategory))$("movementCategory").value=movementCategory;
  $("annualCategory").innerHTML='<option value="">Todas as categorias</option>'+CATEGORIES.map(c=>`<option>${escapeHtml(c)}</option>`).join("");
+ if(CATEGORIES.includes(annualCategory))$("annualCategory").value=annualCategory;
 }
 function renderSummary(){
  const t=totals(currentRows()), denominator=t.income>0?t.income:(t.expense>0?t.expense:1);
@@ -67,6 +91,22 @@ function renderMovements(){
  $("movementRows").innerHTML=list.length?list.map(r=>`<tr><td>${escapeHtml(r.data)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}">✎</button><button class="icon-action delete" data-id="${r.id}">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
  $("movementMobileList").innerHTML=list.map(r=>movementHTML(r)).join("");
 }
+function renderMonthlyAnalysis(){
+ const list=currentRows(), t=totals(list);
+ $("monthlyTotals").innerHTML=[
+  {label:"Receitas",value:t.income,kind:"income"},
+  {label:"Despesas",value:t.expense,kind:"expense"},
+  {label:"Saldo",value:t.balance,kind:"balance"}
+ ].map(x=>`<div class="monthly-stat ${x.kind}"><small>${x.label}</small><strong>${fmt(x.value)}</strong></div>`).join("");
+ const groups={};
+ list.filter(r=>r.tipo==="despesa").forEach(r=>{const key=r.categoria||"Outros";groups[key]=(groups[key]||0)+money(r.valor);});
+ const total=t.expense;
+ const ordered=Object.entries(groups).sort((a,b)=>b[1]-a[1]);
+ $("monthlyCategoryBreakdown").innerHTML=ordered.length?ordered.map(([category,value])=>{
+  const pct=total>0?Math.round(value/total*100):0;
+  return `<div class="monthly-category-row"><div class="monthly-category-heading"><span>${ICONS[category]||"📁"} ${escapeHtml(category)}</span><strong>${fmt(value)} <small>${pct}%</small></strong></div><div class="bar-track"><i style="width:${pct}%"></i></div></div>`;
+ }).join(""):'<p class="empty">Ainda não existem despesas neste mês.</p>';
+}
 function renderAnnual(yearOverride){
  const year=Number(yearOverride ?? $("annualYear").value)||today.getFullYear();
  const cat=$("annualCategory").value, sub=$("annualSubcategory").value;
@@ -84,18 +124,34 @@ function renderAnnual(yearOverride){
  $("annualSubcategory").innerHTML='<option value="">Todas</option>'+subs.map(s=>`<option>${escapeHtml(s)}</option>`).join("");
  if(subs.includes(old))$("annualSubcategory").value=old;
 }
+function localDateKey(date=new Date()){
+ return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+}
 function openDialog(type="despesa",r=null){
  $("movementForm").reset();$("movementId").value=r?.id||"";$("dialogTitle").textContent=r?"Editar movimento":"Novo movimento";
- $("movementType").value=r?.tipo||type;$("movementCategory").value=r?.categoria||CATEGORIES[0];
+ $("movementType").value=r?.tipo||type;$("movementCategory").value=r?.categoria||"";
  $("movementSubcategory").value=r?.subcategoria||"";$("movementDescription").value=r?.descricao||"";
- $("movementAmount").value=r?.valor??"";$("movementDate").value=r?.data||new Date().toISOString().slice(0,10);
+ $("movementAmount").value=r?.valor??"";$("movementDate").value=r?.data||localDateKey();
  $("movementNotes").value=r?.notas||"";$("formMessage").textContent="";
  $("movementDialog").showModal();
 }
 async function saveMovement(e){
  e.preventDefault();const id=$("movementId").value;
- const payload={user_id:user.id,tipo:$("movementType").value,categoria:$("movementCategory").value,subcategoria:$("movementSubcategory").value.trim()||null,descricao:$("movementDescription").value.trim(),valor:Number($("movementAmount").value),data:$("movementDate").value,notas:$("movementNotes").value.trim()||null};
- if(!payload.descricao||!payload.data||!(payload.valor>0))return;
+ const subcategory=$("movementSubcategory").value.trim();
+ const amount=Number($("movementAmount").value);
+ if(!subcategory){$("formMessage").textContent="Indica a subcategoria.";return;}
+ if(!(amount>0)||!Number.isFinite(amount)){$("formMessage").textContent="Indica um valor superior a zero.";return;}
+ const description=$("movementDescription").value.trim();
+ const payload={
+  user_id:user.id,
+  tipo:$("movementType").value||"despesa",
+  categoria:$("movementCategory").value||"Outros",
+  subcategoria:subcategory,
+  descricao:description||subcategory,
+  valor:amount,
+  data:$("movementDate").value||localDateKey(),
+  notas:$("movementNotes").value.trim()||null
+ };
  $("saveMovement").disabled=true;
  const result=id?await client.from("movimentos_novo").update(payload).eq("id",id).eq("user_id",user.id):await client.from("movimentos_novo").insert(payload);
  $("saveMovement").disabled=false;
@@ -119,31 +175,56 @@ function effectiveTheme(){
  return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
 }
 function applyAppearance(){
- document.documentElement.dataset.theme=effectiveTheme();
+ const theme=effectiveTheme();
+ document.documentElement.dataset.theme=theme;
  document.documentElement.style.setProperty("--primary",prefs.accent||DEFAULT_PREFS.accent);
+ const themeColor=document.querySelector('meta[name="theme-color"]');
+ if(themeColor)themeColor.setAttribute("content",theme==="dark"?"#111214":(prefs.accent||DEFAULT_PREFS.accent));
  document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===prefs.theme));
  document.querySelectorAll("[data-accent]").forEach(b=>b.classList.toggle("selected",b.dataset.accent===prefs.accent));
+}
+function ageFromBirthDate(value){
+ if(!value)return null;
+ const parts=value.split("-").map(Number);
+ if(parts.length!==3||parts.some(n=>!Number.isFinite(n)))return null;
+ const [year,month,day]=parts, now=new Date();
+ const born=new Date(year,month-1,day);
+ if(born.getFullYear()!==year||born.getMonth()!==month-1||born.getDate()!==day||born>now)return null;
+ let age=now.getFullYear()-year;
+ if(now.getMonth()<month-1||(now.getMonth()===month-1&&now.getDate()<day))age--;
+ return age;
+}
+function updateProfileAge(){
+ const age=ageFromBirthDate($("profileBirthDate").value);
+ $("profileAge").textContent=age===null?"Por indicar":`${age} ${age===1?"ano":"anos"}`;
 }
 function renderSettings(){
  if(!user)return;
  const email=user.email||"";
- const displayName=user.user_metadata?.full_name||user.user_metadata?.name||"";
+ const metadata=user.user_metadata||{};
+ const displayName=metadata.full_name||metadata.name||"";
  $("profileName").value=displayName;
  $("profileEmail").value=email;
+ $("profileBirthDate").value=metadata.birth_date||"";
+ $("profileBirthDate").max=localDateKey();
  $("accountEmail").textContent=email||"—";
  const created=user.created_at?new Intl.DateTimeFormat("pt-PT").format(new Date(user.created_at)):"—";
  $("accountCreated").textContent=created;
+ updateProfileAge();
  applyAppearance();
 }
 async function saveProfile(e){
  e.preventDefault();
  const name=$("profileName").value.trim();
+ const birthDate=$("profileBirthDate").value;
+ if(birthDate&&ageFromBirthDate(birthDate)===null){$("profileMessage").textContent="Indica uma data de nascimento válida, que não seja futura.";$("profileMessage").classList.add("error");return;}
  $("saveProfile").disabled=true;
- const {data,error}=await client.auth.updateUser({data:{...(user.user_metadata||{}),full_name:name}});
+ const {data,error}=await client.auth.updateUser({data:{...(user.user_metadata||{}),full_name:name,birth_date:birthDate||null}});
  $("saveProfile").disabled=false;
  if(error){$("profileMessage").textContent="Não foi possível guardar: "+error.message;$("profileMessage").classList.add("error");return;}
  user=data.user||user;
  $("profileMessage").textContent="Perfil atualizado.";$("profileMessage").classList.remove("error");
+ updateProfileAge();
  toast("Perfil atualizado.");
 }
 async function changePassword(e){
@@ -161,10 +242,13 @@ async function changePassword(e){
 
 function switchTab(tab){
  activeTab=tab;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
- ["home","movements","annual","settings"].forEach(x=>$(x+"Tab").hidden=x!==tab);
+ ["home","movements","monthly","annual","settings"].forEach(x=>$(x+"Tab").hidden=x!==tab);
  $("settingsButton").classList.toggle("active",tab==="settings");
  $("settingsButton").setAttribute("aria-pressed",tab==="settings"?"true":"false");
- if(tab==="movements")renderMovements();if(tab==="annual")renderAnnual();if(tab==="settings")renderSettings();
+ if(tab==="movements")renderMovements();
+ if(tab==="monthly"){renderMonth();renderMonthlyAnalysis();}
+ if(tab==="annual")renderAnnual();
+ if(tab==="settings")renderSettings();
 }
 
 $("authForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});setAuthMessage(error?error.message:"A entrar... ",!!error);});
@@ -172,14 +256,20 @@ $("signupBtn").addEventListener("click",async()=>{const {data,error}=await clien
 $("logoutBtn").addEventListener("click",()=>client.auth.signOut());
 $("settingsButton").addEventListener("click",()=>switchTab(activeTab==="settings"?"home":"settings"));
 $("profileForm").addEventListener("submit",saveProfile);
+$("profileBirthDate").addEventListener("input",updateProfileAge);
+$("profileBirthDate").addEventListener("change",updateProfileAge);
 $("passwordForm").addEventListener("submit",changePassword);
+$("categoryExpand").addEventListener("click",()=>{categoriesExpanded=!categoriesExpanded;renderCategories();});
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>{prefs.theme=b.dataset.themeChoice;savePrefs();applyAppearance();}));
 document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{prefs.accent=b.dataset.accent;savePrefs();applyAppearance();}));
 if(window.matchMedia){colorSchemeMedia=window.matchMedia("(prefers-color-scheme: dark)");const onSchemeChange=()=>{if(prefs.theme==="auto")applyAppearance();};if(colorSchemeMedia.addEventListener)colorSchemeMedia.addEventListener("change",onSchemeChange);else if(colorSchemeMedia.addListener)colorSchemeMedia.addListener(onSchemeChange);}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.go)));
-$("prevMonth").addEventListener("click",()=>{const d=monthDate(selectedMonth);d.setMonth(d.getMonth()-1);selectedMonth=monthKey(d);renderAll();});
-$("nextMonth").addEventListener("click",()=>{const d=monthDate(selectedMonth);d.setMonth(d.getMonth()+1);selectedMonth=monthKey(d);renderAll();});
+function moveSelectedMonth(amount){const d=monthDate(selectedMonth);d.setMonth(d.getMonth()+amount);selectedMonth=monthKey(d);renderAll();}
+$("prevMonth").addEventListener("click",()=>moveSelectedMonth(-1));
+$("nextMonth").addEventListener("click",()=>moveSelectedMonth(1));
+$("monthlyPrevMonth").addEventListener("click",()=>moveSelectedMonth(-1));
+$("monthlyNextMonth").addEventListener("click",()=>moveSelectedMonth(1));
 $("addExpense").addEventListener("click",()=>openDialog("despesa"));$("addIncome").addEventListener("click",()=>openDialog("receita"));$("newMovement").addEventListener("click",()=>openDialog());
 $("closeDialog").addEventListener("click",()=>$("movementDialog").close());$("cancelDialog").addEventListener("click",()=>$("movementDialog").close());
 $("movementForm").addEventListener("submit",saveMovement);
