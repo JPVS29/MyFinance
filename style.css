@@ -366,10 +366,12 @@ html[data-theme="dark"] .home-income-summary strong{color:#4ade80}
 /* v26 — gráfico de despesas face às receitas e resumo financeiro anual */
 .finance-chart-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 3px;color:#b91c1c;font-size:12px;border-top:1px solid var(--border)}
 .finance-chart-alert strong{white-space:nowrap;color:#b91c1c}
-.annual-finance-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.annual-finance-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
 .annual-finance-summary .annual-total{margin:0;min-width:0}
 .annual-income-total{background:#edf8f0}
 .annual-income-total strong{color:#16834d}
+.annual-investment-total{background:#f1edfc}
+.annual-investment-total strong{color:#8b5cf6}
 .annual-balance-total strong{color:#14532d}
 .annual-balance-total.negative strong{color:#b91c1c}
 html[data-theme="dark"] .annual-income-total,
@@ -380,7 +382,7 @@ html[data-theme="dark"] .annual-balance-total.negative strong{color:#fb7185}
 html[data-theme="dark"] .finance-chart-alert,
 html[data-theme="dark"] .finance-chart-alert strong{color:#fb7185;border-color:var(--border)}
 @media(max-width:720px){
- .annual-finance-summary{grid-template-columns:1fr;gap:8px}
+ .annual-finance-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .annual-finance-summary .annual-total{padding:13px 14px}
  .annual-finance-summary .annual-total strong{font-size:21px}
 }

@@ -350,9 +350,12 @@ function renderAnnual(yearOverride){
  const list=yearExpenseRows.filter(r=>!cat||r.categoria===cat);
  const totalYear=yearExpenseRows.reduce((sum,r)=>sum+money(r.valor),0);
  const totalIncome=yearIncomeRows.reduce((sum,r)=>sum+money(r.valor),0);
+ // O investimento é uma parcela das despesas anuais e não é descontado novamente do saldo.
+ const totalInvestment=yearExpenseRows.filter(r=>r.categoria==="Investimento").reduce((sum,r)=>sum+money(r.valor),0);
  const annualBalance=totalIncome-totalYear;
  $("annualYearTotal").textContent=fmt(totalYear);
  $("annualIncomeTotal").textContent=fmt(totalIncome);
+ $("annualInvestmentTotal").textContent=fmt(totalInvestment);
  $("annualBalanceTotal").textContent=fmt(annualBalance);
  $("annualBalanceCard").classList.toggle("negative",annualBalance<0);
  const months=Array.from({length:12},(_,i)=>({label:new Intl.DateTimeFormat("pt-PT",{month:"short"}).format(new Date(year,i,1)),value:list.filter(r=>Number(String(r.data).slice(5,7))===i+1).reduce((sum,r)=>sum+money(r.valor),0)}));
