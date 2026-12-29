@@ -338,3 +338,26 @@ html[data-theme="dark"] .expense-item-row label input{background:var(--soft);bor
 .monthly-category-clickable:hover{background:var(--soft);}
 .monthly-category-clickable:focus-visible{outline:2px solid var(--primary);outline-offset:4px;}
 .monthly-category-clickable .bar-track{display:block;width:100%;}
+
+/* v25 — lista de receitas acima do gráfico do resumo inicial */
+.home-income-section{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--border, #e5eaf1)}
+.home-income-section h3{margin:0 0 8px;font-size:14px;color:var(--heading, #193e67)}
+.home-income-list{display:flex;flex-direction:column;gap:0}
+.home-income-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border, #edf1f6)}
+.home-income-row:last-child{border-bottom:0}
+.home-income-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.home-income-main strong{font-size:13px;color:var(--text, #203b5a);overflow-wrap:anywhere}
+.home-income-main small{font-size:11px;color:var(--muted, #718096)}
+.home-income-row>.receita{font-size:13px;white-space:nowrap}
+.home-income-section .empty{padding:5px 0 0;margin:0}
+@media(max-width:720px){.home-income-section{margin-bottom:10px;padding-bottom:9px}.home-income-row{padding:7px 0}}
+
+/* v25 — receitas acima do gráfico e totais abaixo */
+.home-income-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#edf8f0}
+.home-income-summary small{font-size:13px;font-weight:700;color:#47715a}
+.home-income-summary strong{font-size:17px;color:#16834d;white-space:nowrap}
+.home-bottom-totals{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+html[data-theme="dark"] .home-income-summary{background:var(--soft)}
+html[data-theme="dark"] .home-income-summary small{color:var(--muted)}
+html[data-theme="dark"] .home-income-summary strong{color:#4ade80}
+@media(max-width:720px){.home-income-summary{margin-bottom:8px;padding:10px 12px}.home-bottom-totals{gap:7px}}

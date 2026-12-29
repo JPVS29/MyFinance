@@ -170,6 +170,7 @@ function renderSummary(){
  const homeGroups={...groups};
  if(t.income>0)homeGroups.Receitas=t.income;
  drawCategoryDonut("donut", "homeChartTotal", "homeCategoryLegend", homeGroups, t.expense+t.income);
+ $("homeChartTotal").textContent=fmt(t.expense);
  $("balanceValue2").textContent=fmt(t.balance);
  $("expenseValue2").textContent=fmt(t.expense);
  $("incomeValue").textContent=fmt(t.income);
@@ -276,13 +277,9 @@ function movementHTML(r,actions=true,clickable=false){
  return `<article class="movement${clickable?" movement-clickable":""}" ${viewAttrs}><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${movementDateLabel(r)}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar" aria-label="Editar movimento">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar" aria-label="Apagar movimento">×</button>`:""}</article>`;
 }
 function filteredRows(){
- const q=$("searchMovement").value.trim().toLowerCase();
  const category=$("movementCategoryFilter").value;
  const type=$("typeFilter").value, month=$("monthFilter").value;
- return rows.filter(r=>{
-  const searchable=String(r.descricao||"");
-  return (!q||searchable.toLowerCase().includes(q))&&(!category||r.categoria===category)&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month));
- });
+ return rows.filter(r=>(!category||r.categoria===category)&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month)));
 }
 function renderMovements(){
  const list=filteredRows();
@@ -560,7 +557,7 @@ $("movementIncludeTime").addEventListener("change",()=>{
  if(enabled)$("movementTime").value=localTimeKey();
  $("movementTimeValueField").hidden=!enabled;
 });
-["searchMovement","movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
+["movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
 ["movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("change",renderMovements));
 $("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option value="${today.getFullYear()-i}">${today.getFullYear()-i}</option>`).join("");
 $("annualYear").value=String(today.getFullYear());
@@ -579,7 +576,6 @@ document.addEventListener("click",e=>{
  if(view){openMovementView(view.dataset.viewId);return;}
  if(cat){
   switchTab("movements");
-  $("searchMovement").value="";
   $("movementCategoryFilter").value=cat.dataset.category;
   if(cat.dataset.analysisMonthCategory==="true"){$("typeFilter").value="despesa";$("monthFilter").value=selectedMonth;}
   else{$("typeFilter").value="";$("monthFilter").value="";}

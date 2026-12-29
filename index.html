@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=24">
+  <link rel="stylesheet" href="./style.css?v=25">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=24"></script>
+  <script defer src="./app.js?v=25"></script>
 </head>
 <body>
   <main class="shell">
@@ -66,12 +66,12 @@
 
         <div class="card summary-card">
           <h2>Resumo mensal</h2>
+          <div class="home-income-summary"><small>Receitas</small><strong id="incomeValue">0,00 €</strong></div>
           <div class="category-chart-layout home-category-chart">
-            <div id="donut" class="donut"><div class="donut-hole"><small>Total do mês</small><strong id="homeChartTotal">0,00 €</strong></div></div>
+            <div id="donut" class="donut"><div class="donut-hole"><small>Despesas</small><strong id="homeChartTotal">0,00 €</strong></div></div>
             <div id="homeCategoryLegend" class="category-chart-legend"></div>
           </div>
-          <div class="totals">
-            <div><small>Receitas</small><strong id="incomeValue">0,00 €</strong></div>
+          <div class="totals home-bottom-totals">
             <div><small>Despesas</small><strong id="expenseValue2">0,00 €</strong></div>
             <div><small>Saldo</small><strong id="balanceValue2">0,00 €</strong></div>
           </div>
@@ -83,7 +83,6 @@
         <div class="card">
           <div class="section-heading"><h2>Movimentos</h2><button class="primary small" id="newMovement">+ Adicionar</button></div>
           <div class="filters movement-filters">
-            <input id="searchMovement" type="search" placeholder="Pesquisar descrição..." aria-label="Pesquisar descrição">
             <select id="movementCategoryFilter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select>
             <select id="typeFilter"><option value="">Todos os tipos</option><option value="despesa">Despesas</option><option value="receita">Receitas</option></select>
             <input id="monthFilter" type="month" aria-label="Filtrar por mês">
