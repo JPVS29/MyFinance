@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO 20
+MYFINANCE — VERSÃO 21
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
@@ -140,3 +140,8 @@ Antes de guardar despesas com artigos, abre Supabase > SQL Editor > New query e 
 
 INSTALAÇÃO DA VERSÃO 19
 Substitui todos os ficheiros no GitHub pelos desta versão e faz Commit/Push. Executa a migração SUPABASE_ITENS.sql uma única vez e atualiza a aplicação no PC e no iPhone.
+
+
+Versão 21:
+- Formulário de receita sem campo de data; a data local do dia é atribuída automaticamente ao movimento para manter os resumos e análises mensais/anuais.
+- No separador Movimentos, é possível escolher pesquisar por descrição ou por categoria e filtrar diretamente por uma categoria específica.

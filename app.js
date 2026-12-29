@@ -63,6 +63,7 @@ function categoryButtons(list){
 function renderCategories(){
  const ordered=rankedCategories(), popular=ordered.slice(0,5), remaining=ordered.slice(5);
  const movementCategory=$("movementCategory").value;
+ const movementCategoryFilter=$("movementCategoryFilter").value;
  const annualCategory=$("annualCategory").value;
  $("categoryGrid").innerHTML=categoryButtons(popular);
  $("moreCategories").innerHTML=categoryButtons(remaining);
@@ -73,6 +74,8 @@ function renderCategories(){
  $("categoryExpand").textContent=categoriesExpanded?"‹":"›";
  $("movementCategory").innerHTML='<option value="" selected disabled>Seleciona uma categoria</option>'+CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
  if(CATEGORIES.includes(movementCategory))$("movementCategory").value=movementCategory;
+ $("movementCategoryFilter").innerHTML='<option value="">Todas as categorias</option>'+CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+ if(CATEGORIES.includes(movementCategoryFilter))$("movementCategoryFilter").value=movementCategoryFilter;
  $("annualCategory").innerHTML='<option value="">Todas as categorias</option>'+CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
  if(CATEGORIES.includes(annualCategory))$("annualCategory").value=annualCategory;
  updateSubcategoryVisibility(false);
@@ -136,6 +139,7 @@ function configureMovementForm(incomeMode){
  $("incomeDescriptionField").hidden=!incomeMode;
  $("incomeDescription").disabled=!incomeMode;
  $("incomeDescription").required=incomeMode;
+ // Nas receitas não existe campo de data: a data atual é atribuída automaticamente ao guardar.
  $("movementDateField").hidden=incomeMode;
  $("movementDate").disabled=incomeMode;
  $("movementTimeField").hidden=incomeMode;
@@ -270,9 +274,20 @@ function movementHTML(r,actions=true,clickable=false){
  return `<article class="movement${clickable?" movement-clickable":""}" ${viewAttrs}><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${movementDateLabel(r)}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar" aria-label="Editar movimento">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar" aria-label="Apagar movimento">×</button>`:""}</article>`;
 }
 function renderRecent(){const list=currentRows().slice(0,5);$("recentList").innerHTML=list.length?list.map(r=>movementHTML(r,false)).join():'<p class="empty">Ainda não existem movimentos neste mês.</p>';}
+function updateMovementSearchPlaceholder(){
+ const mode=$("searchField").value;
+ $("searchMovement").placeholder=mode==="categoria"?"Escreve a categoria...":"Escreve a descrição...";
+ $("searchMovement").setAttribute("aria-label",mode==="categoria"?"Pesquisar categoria":"Pesquisar descrição");
+}
 function filteredRows(){
- const q=$("searchMovement").value.trim().toLowerCase(), type=$("typeFilter").value, month=$("monthFilter").value;
- return rows.filter(r=>(!q||[r.descricao,r.categoria,r.subcategoria,r.notas,expenseItemSummary(r.itens)].join(" ").toLowerCase().includes(q))&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month)));
+ const q=$("searchMovement").value.trim().toLowerCase();
+ const searchField=$("searchField").value||"descricao";
+ const category=$("movementCategoryFilter").value;
+ const type=$("typeFilter").value, month=$("monthFilter").value;
+ return rows.filter(r=>{
+  const searchable=searchField==="categoria"?String(r.categoria||""):String(r.descricao||"");
+  return (!q||searchable.toLowerCase().includes(q))&&(!category||r.categoria===category)&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month));
+ });
 }
 function renderMovements(){
  const list=filteredRows();
@@ -542,7 +557,10 @@ $("movementIncludeTime").addEventListener("change",()=>{
  if(enabled)$("movementTime").value=localTimeKey();
  $("movementTimeValueField").hidden=!enabled;
 });
-["searchMovement","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
+["searchMovement","movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
+["movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("change",renderMovements));
+$("searchField").addEventListener("change",()=>{updateMovementSearchPlaceholder();$("searchMovement").value="";renderMovements();});
+updateMovementSearchPlaceholder();
 $("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option value="${today.getFullYear()-i}">${today.getFullYear()-i}</option>`).join("");
 $("annualYear").value=String(today.getFullYear());
 const updateAnnualYear=()=>renderAnnual(Number($("annualYear").value));
@@ -558,7 +576,7 @@ document.addEventListener("click",e=>{
  if(edit){e.preventDefault();e.stopPropagation();const r=rows.find(x=>String(x.id)===edit.dataset.id);if(r)openDialog(r.tipo,r);return;}
  if(del){e.preventDefault();e.stopPropagation();deleteMovement(del.dataset.id);return;}
  if(view){openMovementView(view.dataset.viewId);return;}
- if(cat){switchTab("movements");$("searchMovement").value=cat.dataset.category;renderMovements();}
+ if(cat){switchTab("movements");$("searchField").value="categoria";updateMovementSearchPlaceholder();$("searchMovement").value=cat.dataset.category;$("movementCategoryFilter").value="";renderMovements();}
 });
 document.addEventListener("keydown",e=>{
  if(e.key!=="Enter"&&e.key!==" ")return;
