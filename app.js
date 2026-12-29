@@ -235,7 +235,7 @@ function openDialog(type="",r=null){
  $("movementDescription").value=r?.descricao||"";
  $("incomeDescription").value=incomeMode?(r?( ["Ordenado","Outras"].includes(r.descricao)?r.descricao:"Outras" ):"Ordenado"):"";
  $("movementAmount").value=r?.valor??"";
- $("movementDate").value=r?.data||"";
+ $("movementDate").value=r?.data||localDateKey();
  const savedTime=r?.hora?String(r.hora).slice(0,5):"";
  $("movementIncludeTime").checked=!!savedTime;
  $("movementTime").value=savedTime||localTimeKey();
