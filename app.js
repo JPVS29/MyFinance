@@ -179,7 +179,7 @@ function expenseItemSummary(items){
 }
 function normalizeExpenseItems(items){
  if(!Array.isArray(items))return [];
- return items.map(item=>({nome:String(item?.nome??item?.name??"").trim(),valor:Number(item?.valor??item?.price??0)})).filter(item=>item.nome&&Number.isFinite(item.valor)&&item.valor>0);
+ return items.map(item=>({nome:String(item?.nome??item?.name??"").trim(),quantidade:Number(item?.quantidade??item?.quantity??1),valor:Number(item?.valor??item?.price??0)})).filter(item=>item.nome&&Number.isFinite(item.quantidade)&&item.quantidade>0&&Number.isFinite(item.valor)&&item.valor>0);
 }
 function movementFreeDescription(r){
  const text=String(r?.descricao||"");
@@ -192,7 +192,9 @@ function renderExpenseItems(items=[]){
  const safeItems=Array.isArray(items)?items:[];
  list.innerHTML=safeItems.map((item,index)=>`<div class="expense-item-row" data-item-row="${index}">
   <label><span>Artigo</span><input data-item-name maxlength="100" value="${escapeHtml(item?.nome??item?.name??"")}" placeholder="Ex.: Café" autocomplete="off"></label>
-  <label><span>Preço (€)</span><input data-item-price type="number" min="0.01" step="0.01" value="${item?.valor??item?.price??""}" placeholder="0,00" inputmode="decimal"></label>
+  <label><span>Quantidade</span><input data-item-quantity type="number" min="1" step="1" value="${item?.quantidade??item?.quantity??1}" inputmode="numeric"></label>
+  <label><span>Preço un. (€)</span><input data-item-price type="number" min="0.01" step="0.01" value="${item?.valor??item?.price??""}" placeholder="0,00" inputmode="decimal"></label>
+  <div class="expense-item-line-total"><small>Total</small><strong data-line-total>—</strong></div>
   <button class="icon-action delete-item" data-remove-expense-item type="button" title="Remover artigo" aria-label="Remover artigo">×</button>
  </div>`).join("");
  recalculateExpenseTotal();
@@ -201,26 +203,36 @@ function collectExpenseItems(){
  const rows=[...$("expenseItemsList").querySelectorAll(".expense-item-row")];
  const entered=rows.map(row=>({
   nome:row.querySelector("[data-item-name]").value.trim(),
+  rawQuantidade:row.querySelector("[data-item-quantity]").value.trim(),
+  quantidade:Number(row.querySelector("[data-item-quantity]").value),
   rawValor:row.querySelector("[data-item-price]").value.trim(),
   valor:Number(row.querySelector("[data-item-price]").value)
  })).filter(item=>item.nome||item.rawValor);
- const invalid=entered.some(item=>!item.nome||!item.rawValor||!Number.isFinite(item.valor)||item.valor<=0);
- const items=entered.filter(item=>item.nome&&item.rawValor&&Number.isFinite(item.valor)&&item.valor>0).map(({nome,valor})=>({nome,valor:Number(valor.toFixed(2))}));
+ const invalid=entered.some(item=>!item.nome||!item.rawValor||!Number.isFinite(item.quantidade)||item.quantidade<1||!Number.isInteger(item.quantidade)||!Number.isFinite(item.valor)||item.valor<=0);
+ const items=entered.filter(item=>item.nome&&item.rawValor&&Number.isFinite(item.quantidade)&&item.quantidade>=1&&Number.isInteger(item.quantidade)&&Number.isFinite(item.valor)&&item.valor>0).map(({nome,quantidade,valor})=>({nome,quantidade,valor:Number(valor.toFixed(2))}));
  return {items,invalid};
 }
 function recalculateExpenseTotal(){
  const amountInput=$("movementAmount");
  if(!amountInput||$("movementForm").dataset.mode==="income")return;
+ const rows=[...$("expenseItemsList").querySelectorAll(".expense-item-row")];
+ rows.forEach(row=>{
+  const quantity=Number(row.querySelector("[data-item-quantity]").value);
+  const price=Number(row.querySelector("[data-item-price]").value);
+  const valid=Number.isInteger(quantity)&&quantity>0&&Number.isFinite(price)&&price>0;
+  const target=row.querySelector("[data-line-total]");
+  if(target)target.textContent=valid?fmt(quantity*price):"—";
+ });
  const {items,invalid}=collectExpenseItems();
- const hasEntered=[...$("expenseItemsList").querySelectorAll(".expense-item-row")].some(row=>row.querySelector("[data-item-name]").value.trim()||row.querySelector("[data-item-price]").value.trim());
+ const hasEntered=rows.some(row=>row.querySelector("[data-item-name]").value.trim()||row.querySelector("[data-item-price]").value.trim());
  if(hasEntered){
   amountInput.dataset.itemsActive="true";
   amountInput.readOnly=true;
-  if(invalid){amountInput.value="";$("movementAmountHelp").textContent="Completa o nome e o preço de cada artigo para calcular o total.";}
+  if(invalid){amountInput.value="";$("movementAmountHelp").textContent="Completa o artigo, a quantidade e o preço unitário de cada linha.";}
   else{
-   const total=items.reduce((sum,item)=>sum+item.valor,0);
+   const total=items.reduce((sum,item)=>sum+item.quantidade*item.valor,0);
    amountInput.value=total.toFixed(2);
-   $("movementAmountHelp").textContent="Total calculado automaticamente pela soma dos artigos.";
+   $("movementAmountHelp").textContent="Total calculado automaticamente: quantidade × preço unitário.";
   }
  }else{
   if(amountInput.dataset.itemsActive==="true")amountInput.value="";
@@ -243,7 +255,7 @@ function openMovementView(id){
   movementDetailField("Valor",fmt(r.valor)),
   movementDetailField("Categoria",r.categoria||"—"),
   movementDetailField("Subcategoria",r.subcategoria||"—"),
-  movementDetailField("Artigos",Array.isArray(r.itens)&&r.itens.length?r.itens.map(item=>`${item.nome||item.name||"Artigo"} — ${fmt(item.valor??item.price)}`).join("\n"):"Sem artigos discriminados.",true),
+  movementDetailField("Artigos",Array.isArray(r.itens)&&r.itens.length?r.itens.map(item=>{const qty=Number(item.quantidade??item.quantity??1);const unit=Number(item.valor??item.price);return `${item.nome||item.name||"Artigo"} — ${qty} × ${fmt(unit)} = ${fmt(qty*unit)}`;}).join("\n"):"Sem artigos discriminados.",true),
   movementDetailField("Descrição livre",movementFreeDescription(r)||"—",true),
   movementDetailField("Data",r.data||"—"),
   movementDetailField("Hora",r.hora?String(r.hora).slice(0,5):"Não indicada"),
@@ -341,9 +353,9 @@ async function saveMovement(e){
  const subcategory=incomeMode?"":$("movementSubcategory").value.trim();
  const itemState=incomeMode?{items:[],invalid:false}:collectExpenseItems();
  if(!incomeMode&&!category){$("formMessage").textContent="Seleciona uma categoria.";return;}
- if(itemState.invalid){$("formMessage").textContent="Completa o nome e o preço de todos os artigos adicionados.";return;}
+ if(itemState.invalid){$("formMessage").textContent="Completa o artigo, a quantidade e o preço unitário de todas as linhas adicionadas.";return;}
  const items=itemState.items;
- const computedTotal=items.reduce((sum,item)=>sum+item.valor,0);
+ const computedTotal=items.reduce((sum,item)=>sum+item.quantidade*item.valor,0);
  const amount=items.length?Number(computedTotal.toFixed(2)):Number($("movementAmount").value);
  if(!(amount>0)||!Number.isFinite(amount)){$("formMessage").textContent="Indica um valor superior a zero ou adiciona artigos com preço.";return;}
  const incomeDescription=$("incomeDescription").value;
@@ -511,13 +523,13 @@ $("addExpenseItem").addEventListener("click",()=>{
  const list=$("expenseItemsList");
  const row=document.createElement("div");
  row.className="expense-item-row";
- row.innerHTML=`<label><span>Artigo</span><input data-item-name maxlength="100" placeholder="Ex.: Café" autocomplete="off"></label><label><span>Preço (€)</span><input data-item-price type="number" min="0.01" step="0.01" placeholder="0,00" inputmode="decimal"></label><button class="icon-action delete-item" data-remove-expense-item type="button" title="Remover artigo" aria-label="Remover artigo">×</button>`;
+ row.innerHTML=`<label><span>Artigo</span><input data-item-name maxlength="100" placeholder="Ex.: Café" autocomplete="off"></label><label><span>Quantidade</span><input data-item-quantity type="number" min="1" step="1" value="1" inputmode="numeric"></label><label><span>Preço un. (€)</span><input data-item-price type="number" min="0.01" step="0.01" placeholder="0,00" inputmode="decimal"></label><div class="expense-item-line-total"><small>Total</small><strong data-line-total>—</strong></div><button class="icon-action delete-item" data-remove-expense-item type="button" title="Remover artigo" aria-label="Remover artigo">×</button>`;
  list.appendChild(row);
  recalculateExpenseTotal();
  row.querySelector("[data-item-name]").focus();
 });
 $("expenseItemsList").addEventListener("input",e=>{
- if(e.target.matches("[data-item-name],[data-item-price]"))recalculateExpenseTotal();
+ if(e.target.matches("[data-item-name],[data-item-quantity],[data-item-price]"))recalculateExpenseTotal();
 });
 $("expenseItemsList").addEventListener("click",e=>{
  const button=e.target.closest("[data-remove-expense-item]");

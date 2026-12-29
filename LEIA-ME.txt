@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO 19
+MYFINANCE — VERSÃO 20
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
