@@ -165,3 +165,12 @@ VERSÃO 24 — INÍCIO, MOVIMENTOS E ANÁLISES
 
 INSTALAÇÃO DA VERSÃO 24
 Substitui todos os ficheiros do repositório pelos ficheiros deste ZIP e faz Commit/Push. Não executes SQL. Atualiza a aplicação no PC e no iPhone.
+
+
+VERSÃO 26 — GRÁFICO FINANCEIRO E RESUMO ANUAL
+- O gráfico circular do Início passa a usar as receitas do mês como referência: as despesas aparecem distribuídas pelas cores das categorias e o saldo restante aparece a verde-escuro.
+- Quando as despesas ultrapassam as receitas, o círculo apresenta a distribuição de 100% das despesas e a legenda assinala o valor do excesso. Quando não há movimentos, o gráfico fica vazio.
+- A Análise anual passa a apresentar o total de despesas, o total de receitas e o saldo do ano (receitas menos despesas). Estes totais consideram o ano completo e não mudam com o filtro de categoria.
+- O gráfico anual também compara as despesas por categoria com o saldo restante, usando as receitas anuais como referência.
+- Não é necessária qualquer alteração ou execução SQL no Supabase. Mantém-se a tabela public.movimentos_novo.
+- Atualizada a versão dos ficheiros e da cache do Service Worker.

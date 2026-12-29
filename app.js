@@ -80,7 +80,7 @@ function renderCategories(){
  if(CATEGORIES.includes(annualCategory))$("annualCategory").value=annualCategory;
  updateSubcategoryVisibility(false);
 }
-function colorForCategory(category){if(category==="Receitas")return "#16834d";return CATEGORY_COLORS[category]||CATEGORY_COLORS.Outros;}
+function colorForCategory(category){if(category==="Saldo")return "#14532d";if(category==="Receitas")return "#16834d";return CATEGORY_COLORS[category]||CATEGORY_COLORS.Outros;}
 function categoryExpenseGroups(list){
  const groups={};
  (list||[]).filter(r=>r.tipo==="despesa").forEach(r=>{
@@ -90,6 +90,44 @@ function categoryExpenseGroups(list){
  return groups;
 }
 function totalYearForGroups(groups){return Object.values(groups).reduce((sum,value)=>sum+money(value),0);}
+// Gráfico financeiro: as despesas ocupam a parte gasta da receita e o verde representa o saldo restante.
+// Quando as despesas ultrapassam as receitas, o círculo passa a representar 100% das despesas e o défice é indicado na legenda.
+function drawIncomeExpenseDonut(donutId,totalId,legendId,expenseGroups,incomeValue,expenseValue){
+ const donut=$(donutId), totalEl=$(totalId), legend=$(legendId);
+ const income=Math.max(0,money(incomeValue));
+ const expense=Math.max(0,money(expenseValue));
+ const expenseEntries=Object.entries(expenseGroups||{}).filter(([,value])=>money(value)>0).sort((a,b)=>b[1]-a[1]);
+ const balance=income-expense;
+ const denominator=income>expense?income:expense;
+ const entries=expenseEntries.slice();
+ if(balance>0)entries.push(["Saldo",balance]);
+ totalEl.textContent=fmt(expense);
+ if(!entries.length||denominator<=0){
+  donut.style.background="conic-gradient(var(--chart-empty, #e5e7eb) 0% 100%)";
+  legend.innerHTML='<p class="empty">Ainda não existem receitas ou despesas neste período.</p>';
+  return;
+ }
+ let cursor=0;
+ const stops=[];
+ entries.forEach(([category,value],index)=>{
+  const start=cursor;
+  const end=index===entries.length-1?100:Math.min(100,cursor+money(value)/denominator*100);
+  stops.push(`${colorForCategory(category)} ${start}% ${end}%`);
+  cursor=end;
+ });
+ donut.style.background=`conic-gradient(${stops.join(",")})`;
+ legend.innerHTML=entries.map(([category,value])=>{
+  const pct=Math.round(money(value)/denominator*100);
+  const label=category==="Saldo"?"Saldo restante":category;
+  const icon=category==="Saldo"?"💚":(ICONS[category]||"📁");
+  return `<div class="chart-legend-row"><span><i class="category-color-dot" style="background:${colorForCategory(category)}"></i>${icon} ${escapeHtml(label)}</span><strong>${fmt(value)} <small>${pct}%</small></strong></div>`;
+ }).join("");
+ if(balance<0){
+  legend.innerHTML+=`<div class="finance-chart-alert"><span>Despesas acima das receitas</span><strong>${fmt(Math.abs(balance))}</strong></div>`;
+ }else if(income===0&&expense>0){
+  legend.innerHTML+='<div class="finance-chart-alert"><span>Sem receitas registadas neste período</span></div>';
+ }
+}
 function drawCategoryDonut(donutId,totalId,legendId,groups,totalOverride){
  const donut=$(donutId), totalEl=$(totalId), legend=$(legendId);
  const entries=Object.entries(groups||{}).filter(([,value])=>money(value)>0).sort((a,b)=>b[1]-a[1]);
@@ -167,9 +205,7 @@ function configureMovementForm(incomeMode){
 function renderSummary(){
  const list=currentRows(), t=totals(list);
  const groups=categoryExpenseGroups(list);
- const homeGroups={...groups};
- if(t.income>0)homeGroups.Receitas=t.income;
- drawCategoryDonut("donut", "homeChartTotal", "homeCategoryLegend", homeGroups, t.expense+t.income);
+ drawIncomeExpenseDonut("donut", "homeChartTotal", "homeCategoryLegend", groups, t.income, t.expense);
  $("homeChartTotal").textContent=fmt(t.expense);
  $("balanceValue2").textContent=fmt(t.balance);
  $("expenseValue2").textContent=fmt(t.expense);
@@ -308,17 +344,25 @@ function renderMonthlyAnalysis(){
 function renderAnnual(yearOverride){
  const year=Number(yearOverride ?? $("annualYear").value)||today.getFullYear();
  const cat=$("annualCategory").value;
- const yearRows=rows.filter(r=>String(r.data||"").startsWith(String(year))&&r.tipo==="despesa");
- const list=yearRows.filter(r=>!cat||r.categoria===cat);
- const totalYear=yearRows.reduce((sum,r)=>sum+money(r.valor),0);
+ const allYearRows=rows.filter(r=>String(r.data||"").startsWith(String(year)));
+ const yearExpenseRows=allYearRows.filter(r=>r.tipo==="despesa");
+ const yearIncomeRows=allYearRows.filter(r=>r.tipo==="receita");
+ const list=yearExpenseRows.filter(r=>!cat||r.categoria===cat);
+ const totalYear=yearExpenseRows.reduce((sum,r)=>sum+money(r.valor),0);
+ const totalIncome=yearIncomeRows.reduce((sum,r)=>sum+money(r.valor),0);
+ const annualBalance=totalIncome-totalYear;
  $("annualYearTotal").textContent=fmt(totalYear);
+ $("annualIncomeTotal").textContent=fmt(totalIncome);
+ $("annualBalanceTotal").textContent=fmt(annualBalance);
+ $("annualBalanceCard").classList.toggle("negative",annualBalance<0);
  const months=Array.from({length:12},(_,i)=>({label:new Intl.DateTimeFormat("pt-PT",{month:"short"}).format(new Date(year,i,1)),value:list.filter(r=>Number(String(r.data).slice(5,7))===i+1).reduce((sum,r)=>sum+money(r.valor),0)}));
  const max=Math.max(1,...months.map(x=>x.value));
  $("annualMonths").innerHTML=months.map(m=>`<div class="bar-row"><span>${m.label}</span><div class="bar-track"><i style="width:${m.value/max*100}%"></i></div><b>${fmt(m.value)}</b></div>`).join("");
  const groups=categoryExpenseGroups(list);
  const ordered=Object.entries(groups).sort((a,b)=>b[1]-a[1]);
  $("categoryBreakdown").innerHTML=ordered.map(([category,value])=>`<div class="breakdown-row"><span><i class="category-color-dot" style="background:${colorForCategory(category)}"></i>${ICONS[category]||"📁"} ${escapeHtml(category)}</span><strong>${fmt(value)}</strong></div>`).join("")||'<p class="empty">Sem despesas neste período.</p>';
- drawCategoryDonut("annualDonut","annualChartTotal","annualChartLegend",groups,totalYearForGroups(groups));
+ const annualAllGroups=categoryExpenseGroups(yearExpenseRows);
+ drawIncomeExpenseDonut("annualDonut","annualChartTotal","annualChartLegend",annualAllGroups,totalIncome,totalYear);
  $("annualChartPanel").hidden=!annualChartVisible;
  $("annualChartToggle").textContent=annualChartVisible?"Ocultar gráfico":"▥ Analisar gráfico";
  $("annualChartToggle").setAttribute("aria-expanded",annualChartVisible?"true":"false");
