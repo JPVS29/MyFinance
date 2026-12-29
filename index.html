@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=23">
+  <link rel="stylesheet" href="./style.css?v=24">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=23"></script>
+  <script defer src="./app.js?v=24"></script>
 </head>
 <body>
   <main class="shell">
@@ -67,7 +67,7 @@
         <div class="card summary-card">
           <h2>Resumo mensal</h2>
           <div class="category-chart-layout home-category-chart">
-            <div id="donut" class="donut"><div class="donut-hole"><small>Despesas</small><strong id="homeChartTotal">0,00 €</strong></div></div>
+            <div id="donut" class="donut"><div class="donut-hole"><small>Total do mês</small><strong id="homeChartTotal">0,00 €</strong></div></div>
             <div id="homeCategoryLegend" class="category-chart-legend"></div>
           </div>
           <div class="totals">
@@ -77,18 +77,13 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="section-heading"><h2>Últimos movimentos</h2><button class="text-button" data-go="movements">Ver todos</button></div>
-          <div id="recentList" class="movement-list"></div>
-        </div>
       </section>
 
       <section id="movementsTab" class="tab-panel" hidden>
         <div class="card">
           <div class="section-heading"><h2>Movimentos</h2><button class="primary small" id="newMovement">+ Adicionar</button></div>
           <div class="filters movement-filters">
-            <select id="searchField" aria-label="Pesquisar por"><option value="descricao">Pesquisar por descrição</option><option value="categoria">Pesquisar por categoria</option></select>
-            <input id="searchMovement" type="search" placeholder="Escreve a descrição..." aria-label="Texto a pesquisar">
+            <input id="searchMovement" type="search" placeholder="Pesquisar descrição..." aria-label="Pesquisar descrição">
             <select id="movementCategoryFilter" aria-label="Filtrar categoria"><option value="">Todas as categorias</option></select>
             <select id="typeFilter"><option value="">Todos os tipos</option><option value="despesa">Despesas</option><option value="receita">Receitas</option></select>
             <input id="monthFilter" type="month" aria-label="Filtrar por mês">
@@ -132,10 +127,10 @@
             <label>Categoria<select id="annualCategory"><option value="">Todas as categorias</option></select></label>
           </div>
           <div class="annual-total"><small>Total de despesas do ano</small><strong id="annualYearTotal">0,00 €</strong></div>
-          <h3>Despesas por mês</h3>
-          <div id="annualMonths" class="month-bars"></div>
           <h3>Despesas por categoria</h3>
           <div id="categoryBreakdown"></div>
+          <h3>Despesas por mês</h3>
+          <div id="annualMonths" class="month-bars"></div>
           <div id="annualChartPanel" class="analysis-chart-panel" hidden>
             <h3>Gráfico anual</h3>
             <div class="category-chart-layout">

@@ -152,3 +152,16 @@ Versão 23 — Regra de data ao editar receitas Ordenado
 - Ao criar uma nova receita “Ordenado”, mantém-se o dia 1 do mês atual.
 - Para “Outras”, mantém-se a data já guardada ou, numa nova receita, a data de hoje.
 - Não requer alterações no Supabase.
+
+
+VERSÃO 24 — INÍCIO, MOVIMENTOS E ANÁLISES
+- No separador Movimentos, a pesquisa por texto ficou limitada à descrição; a categoria é escolhida através do filtro de categorias.
+- Removido do Início o cartão “Últimos movimentos”.
+- No resumo circular do Início, o gráfico passou a incluir também as receitas, identificadas a verde; o total central apresenta o total movimentado (receitas + despesas).
+- Na Análise mensal, tocar numa categoria abre Movimentos filtrado por essa categoria, apenas despesas e apenas no mês selecionado.
+- Na Análise anual, “Despesas por mês” passou para baixo de “Despesas por categoria”.
+- Atualizada a cache do Service Worker para a versão 24.
+- Não requer alterações no Supabase.
+
+INSTALAÇÃO DA VERSÃO 24
+Substitui todos os ficheiros do repositório pelos ficheiros deste ZIP e faz Commit/Push. Não executes SQL. Atualiza a aplicação no PC e no iPhone.

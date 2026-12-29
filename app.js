@@ -3,7 +3,7 @@
 const cfg = window.MYFINANCE_CONFIG || {};
 const $ = id => document.getElementById(id);
 const CATEGORIES = ["Carro","Pais","Investimento","Jantar/Almoço","Fim de Semana","Extras","Euromilhões","Apostas","Encomendas","Vodafone","Cabelo","Ginasio","Outros"];
-const ICONS = {"Carro":"🚗","Pais":"👨‍👩‍👧","Investimento":"📈","Jantar/Almoço":"🍽️","Fim de Semana":"🎉","Extras":"✨","Euromilhões":"🎟️","Apostas":"🎯","Encomendas":"📦","Vodafone":"📱","Cabelo":"💈","Ginasio":"🏋️","Outros":"📁"};
+const ICONS = {"Receitas":"💰","Carro":"🚗","Pais":"👨‍👩‍👧","Investimento":"📈","Jantar/Almoço":"🍽️","Fim de Semana":"🎉","Extras":"✨","Euromilhões":"🎟️","Apostas":"🎯","Encomendas":"📦","Vodafone":"📱","Cabelo":"💈","Ginasio":"🏋️","Outros":"📁"};
 // Cores fixas por categoria. O verde fica reservado à receita/saldo positivo.
 const CATEGORY_COLORS = {
  "Carro":"#3b82f6", "Pais":"#f59e0b", "Investimento":"#8b5cf6",
@@ -45,7 +45,7 @@ async function loadRows(){
  rows=data||[];
 }
 async function refresh(){await loadRows();renderAll();}
-function renderAll(){renderMonth();renderCategories();renderSummary();renderRecent();renderMovements();renderMonthlyAnalysis();renderAnnual();}
+function renderAll(){renderMonth();renderCategories();renderSummary();renderMovements();renderMonthlyAnalysis();renderAnnual();}
 function renderMonth(){
  const label=monthName(monthDate(selectedMonth));
  $("monthLabel").textContent=label;
@@ -80,7 +80,7 @@ function renderCategories(){
  if(CATEGORIES.includes(annualCategory))$("annualCategory").value=annualCategory;
  updateSubcategoryVisibility(false);
 }
-function colorForCategory(category){return CATEGORY_COLORS[category]||CATEGORY_COLORS.Outros;}
+function colorForCategory(category){if(category==="Receitas")return "#16834d";return CATEGORY_COLORS[category]||CATEGORY_COLORS.Outros;}
 function categoryExpenseGroups(list){
  const groups={};
  (list||[]).filter(r=>r.tipo==="despesa").forEach(r=>{
@@ -97,7 +97,7 @@ function drawCategoryDonut(donutId,totalId,legendId,groups,totalOverride){
  totalEl.textContent=fmt(total);
  if(!entries.length||total<=0){
   donut.style.background="conic-gradient(var(--chart-empty, #e5e7eb) 0% 100%)";
-  legend.innerHTML='<p class="empty">Sem despesas para apresentar no gráfico.</p>';
+  legend.innerHTML='<p class="empty">Sem movimentos para apresentar no gráfico.</p>';
   return;
  }
  let cursor=0;
@@ -167,7 +167,9 @@ function configureMovementForm(incomeMode){
 function renderSummary(){
  const list=currentRows(), t=totals(list);
  const groups=categoryExpenseGroups(list);
- drawCategoryDonut("donut", "homeChartTotal", "homeCategoryLegend", groups, t.expense);
+ const homeGroups={...groups};
+ if(t.income>0)homeGroups.Receitas=t.income;
+ drawCategoryDonut("donut", "homeChartTotal", "homeCategoryLegend", homeGroups, t.expense+t.income);
  $("balanceValue2").textContent=fmt(t.balance);
  $("expenseValue2").textContent=fmt(t.expense);
  $("incomeValue").textContent=fmt(t.income);
@@ -273,19 +275,12 @@ function movementHTML(r,actions=true,clickable=false){
  const viewAttrs=clickable?`data-view-id="${escapeHtml(r.id)}" tabindex="0" aria-label="Ver detalhes de ${escapeHtml(r.descricao)}"` : "";
  return `<article class="movement${clickable?" movement-clickable":""}" ${viewAttrs}><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${movementDateLabel(r)}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar" aria-label="Editar movimento">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar" aria-label="Apagar movimento">×</button>`:""}</article>`;
 }
-function renderRecent(){const list=currentRows().slice(0,5);$("recentList").innerHTML=list.length?list.map(r=>movementHTML(r,false)).join():'<p class="empty">Ainda não existem movimentos neste mês.</p>';}
-function updateMovementSearchPlaceholder(){
- const mode=$("searchField").value;
- $("searchMovement").placeholder=mode==="categoria"?"Escreve a categoria...":"Escreve a descrição...";
- $("searchMovement").setAttribute("aria-label",mode==="categoria"?"Pesquisar categoria":"Pesquisar descrição");
-}
 function filteredRows(){
  const q=$("searchMovement").value.trim().toLowerCase();
- const searchField=$("searchField").value||"descricao";
  const category=$("movementCategoryFilter").value;
  const type=$("typeFilter").value, month=$("monthFilter").value;
  return rows.filter(r=>{
-  const searchable=searchField==="categoria"?String(r.categoria||""):String(r.descricao||"");
+  const searchable=String(r.descricao||"");
   return (!q||searchable.toLowerCase().includes(q))&&(!category||r.categoria===category)&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month));
  });
 }
@@ -306,7 +301,7 @@ function renderMonthlyAnalysis(){
  $("monthlyCategoryBreakdown").innerHTML=ordered.length?ordered.map(([category,value])=>{
   const pct=t.expense>0?Math.round(value/t.expense*100):0;
   const color=colorForCategory(category);
-  return `<div class="monthly-category-row"><div class="monthly-category-heading"><span><i class="category-color-dot" style="background:${color}"></i>${ICONS[category]||"📁"} ${escapeHtml(category)}</span><strong>${fmt(value)} <small>${pct}%</small></strong></div><div class="bar-track"><i style="width:${pct}%;background:${color}"></i></div></div>`;
+  return `<button type="button" class="monthly-category-row monthly-category-clickable" data-category="${escapeHtml(category)}" data-analysis-month-category="true" aria-label="Ver movimentos de ${escapeHtml(category)} neste mês"><span class="monthly-category-heading"><span><i class="category-color-dot" style="background:${color}"></i>${ICONS[category]||"📁"} ${escapeHtml(category)}</span><strong>${fmt(value)} <small>${pct}%</small></strong></span><span class="bar-track"><i style="width:${pct}%;background:${color}"></i></span></button>`;
  }).join(""):'<p class="empty">Ainda não existem despesas neste mês.</p>';
  drawCategoryDonut("monthlyDonut","monthlyChartTotal","monthlyChartLegend",groups,t.expense);
  $("monthlyChartPanel").hidden=!monthlyChartVisible;
@@ -567,8 +562,6 @@ $("movementIncludeTime").addEventListener("change",()=>{
 });
 ["searchMovement","movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
 ["movementCategoryFilter","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("change",renderMovements));
-$("searchField").addEventListener("change",()=>{updateMovementSearchPlaceholder();$("searchMovement").value="";renderMovements();});
-updateMovementSearchPlaceholder();
 $("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option value="${today.getFullYear()-i}">${today.getFullYear()-i}</option>`).join("");
 $("annualYear").value=String(today.getFullYear());
 const updateAnnualYear=()=>renderAnnual(Number($("annualYear").value));
@@ -584,7 +577,14 @@ document.addEventListener("click",e=>{
  if(edit){e.preventDefault();e.stopPropagation();const r=rows.find(x=>String(x.id)===edit.dataset.id);if(r)openDialog(r.tipo,r);return;}
  if(del){e.preventDefault();e.stopPropagation();deleteMovement(del.dataset.id);return;}
  if(view){openMovementView(view.dataset.viewId);return;}
- if(cat){switchTab("movements");$("searchField").value="categoria";updateMovementSearchPlaceholder();$("searchMovement").value=cat.dataset.category;$("movementCategoryFilter").value="";renderMovements();}
+ if(cat){
+  switchTab("movements");
+  $("searchMovement").value="";
+  $("movementCategoryFilter").value=cat.dataset.category;
+  if(cat.dataset.analysisMonthCategory==="true"){$("typeFilter").value="despesa";$("monthFilter").value=selectedMonth;}
+  else{$("typeFilter").value="";$("monthFilter").value="";}
+  renderMovements();
+ }
 });
 document.addEventListener("keydown",e=>{
  if(e.key!=="Enter"&&e.key!==" ")return;
