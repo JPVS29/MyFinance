@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=18">
+  <link rel="stylesheet" href="./style.css?v=19">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=18"></script>
+  <script defer src="./app.js?v=19"></script>
 </head>
 <body>
   <main class="shell">
@@ -216,9 +216,14 @@
       <label id="movementTypeField" hidden>Tipo (opcional)<select id="movementType"><option value="">Predefinido: Despesa</option><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
       <label id="movementCategoryField">Categoria *<select id="movementCategory" required><option value="" selected disabled>Seleciona uma categoria</option></select></label>
       <label id="movementSubcategoryField">Subcategoria (opcional)<input id="movementSubcategory" maxlength="80" placeholder="Ex.: combustível, portagens..."></label>
-      <label id="movementDescriptionField">Descrição (opcional)<input id="movementDescription" maxlength="120" placeholder="Em que gastaste/recebeste?"></label>
+      <section id="expenseItemsField" class="expense-items-field" aria-label="Artigos da despesa">
+        <div class="expense-items-heading"><strong>Artigos (opcional)</strong><small>Indica cada artigo e o respetivo preço. O total passa para o campo Valor.</small></div>
+        <div id="expenseItemsList" class="expense-items-list"></div>
+        <button id="addExpenseItem" class="secondary small add-expense-item" type="button">＋ Adicionar artigo</button>
+      </section>
+      <label id="movementDescriptionField">Descrição livre (opcional)<textarea id="movementDescription" maxlength="300" rows="2" placeholder="Ex.: Café com amigos, compras do supermercado..."></textarea></label>
       <label id="incomeDescriptionField" hidden>Descrição *<select id="incomeDescription" disabled><option value="" selected disabled>Seleciona uma opção</option><option value="Ordenado">Ordenado</option><option value="Outras">Outras</option></select></label>
-      <label id="movementAmountField">Valor (€) *<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
+      <label id="movementAmountField"><span id="movementAmountLabel">Valor total (€) *</span><input id="movementAmount" type="number" min="0.01" step="0.01" required><small id="movementAmountHelp" class="field-help">Podes introduzir o valor manualmente ou adicionar artigos para calcular o total.</small></label>
       <label id="movementDateField">Data (opcional)<input id="movementDate" type="date"></label>
       <div id="movementTimeField" class="movement-time-field">
         <label class="time-checkbox"><input id="movementIncludeTime" type="checkbox"> Incluir hora atual do dispositivo</label>

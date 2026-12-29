@@ -1,4 +1,4 @@
-MYFINANCE — VERSÃO 18
+MYFINANCE — VERSÃO 19
 
 IMPORTANTE
 - Mantém o projeto Supabase atual.
@@ -125,3 +125,18 @@ VERSÃO 18 — CONSULTA DOS MOVIMENTOS E HORA MANUAL
 
 INSTALAÇÃO DA VERSÃO 18
 Substitui todos os ficheiros do repositório pelos ficheiros deste ZIP e faz Commit/Push. Não executes novamente o SQL da hora se a coluna “hora” já existir na tabela public.movimentos_novo.
+
+
+VERSÃO 19 — ARTIGOS E TOTAL AUTOMÁTICO NAS DESPESAS
+- No formulário Adicionar Despesa existe uma secção opcional “Artigos”, onde podes adicionar várias linhas com nome e preço individual (por exemplo, Café — 1,00 €; Cuba — 4,00 €).
+- O total dos artigos é somado automaticamente e aparece no campo “Valor total (€)”. Quando existem artigos preenchidos, o campo do total fica só de leitura para evitar divergências.
+- Se não adicionares artigos, podes continuar a introduzir o valor total manualmente, mantendo as regras anteriores.
+- A “Descrição livre” continua disponível separadamente para escrever um detalhe adicional da despesa. As notas continuam independentes.
+- Ao consultar ou editar um movimento, a lista de artigos e os respetivos preços são apresentados e preservados. Os movimentos antigos continuam a funcionar sem artigos.
+- Os artigos são guardados na coluna opcional public.movimentos_novo.itens (JSONB).
+
+MIGRAÇÃO NECESSÁRIA NO SUPABASE — VERSÃO 19
+Antes de guardar despesas com artigos, abre Supabase > SQL Editor > New query e executa uma única vez o conteúdo de SUPABASE_ITENS.sql. Esta operação apenas acrescenta a coluna opcional itens; não apaga nem modifica movimentos existentes.
+
+INSTALAÇÃO DA VERSÃO 19
+Substitui todos os ficheiros no GitHub pelos desta versão e faz Commit/Push. Executa a migração SUPABASE_ITENS.sql uma única vez e atualiza a aplicação no PC e no iPhone.

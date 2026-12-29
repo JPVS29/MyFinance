@@ -128,8 +128,11 @@ function configureMovementForm(incomeMode){
  $("movementCategoryField").hidden=incomeMode;
  $("movementCategory").disabled=incomeMode;
  $("movementCategory").required=!incomeMode;
+ $("expenseItemsField").hidden=incomeMode;
  $("movementDescriptionField").hidden=incomeMode;
  $("movementDescription").disabled=incomeMode;
+ $("movementAmountLabel").textContent=incomeMode?"Valor (€) *":"Valor total (€) *";
+ $("movementAmount").readOnly=false;
  $("incomeDescriptionField").hidden=!incomeMode;
  $("incomeDescription").disabled=!incomeMode;
  $("incomeDescription").required=incomeMode;
@@ -143,7 +146,10 @@ function configureMovementForm(incomeMode){
  $("movementNotesLabel").textContent="Notas (opcional)";
  $("movementFormHint").textContent=incomeMode
   ?"Para registar uma receita, escolhe Ordenado ou Outras e indica o valor. As notas são opcionais."
-  :"Só a categoria e o valor são obrigatórios. Podes incluir a hora atual do dispositivo se quiseres.";
+  :"Só a categoria e o valor são obrigatórios. Podes adicionar artigos para calcular automaticamente o valor total, ou introduzir o valor manualmente.";
+ $("movementAmountHelp").textContent=incomeMode
+  ?"Indica o valor da receita."
+  :"Podes introduzir o valor manualmente ou adicionar artigos para calcular o total.";
  if(incomeMode){
   $("movementCategory").value="";
   $("movementSubcategory").value="";
@@ -168,6 +174,61 @@ function movementDateLabel(r){
  return date+(time?" · "+escapeHtml(time):"");
 }
 let viewingMovementId=null;
+function expenseItemSummary(items){
+ return (Array.isArray(items)?items:[]).map(item=>String(item?.nome||"").trim()).filter(Boolean).join(", ");
+}
+function normalizeExpenseItems(items){
+ if(!Array.isArray(items))return [];
+ return items.map(item=>({nome:String(item?.nome??item?.name??"").trim(),valor:Number(item?.valor??item?.price??0)})).filter(item=>item.nome&&Number.isFinite(item.valor)&&item.valor>0);
+}
+function movementFreeDescription(r){
+ const text=String(r?.descricao||"");
+ const summary=expenseItemSummary(r?.itens);
+ const fallbackValues=[summary,String(r?.categoria||""),String(r?.subcategoria||"")].filter(Boolean);
+ return fallbackValues.includes(text)?"":text;
+}
+function renderExpenseItems(items=[]){
+ const list=$("expenseItemsList");
+ const safeItems=Array.isArray(items)?items:[];
+ list.innerHTML=safeItems.map((item,index)=>`<div class="expense-item-row" data-item-row="${index}">
+  <label><span>Artigo</span><input data-item-name maxlength="100" value="${escapeHtml(item?.nome??item?.name??"")}" placeholder="Ex.: Café" autocomplete="off"></label>
+  <label><span>Preço (€)</span><input data-item-price type="number" min="0.01" step="0.01" value="${item?.valor??item?.price??""}" placeholder="0,00" inputmode="decimal"></label>
+  <button class="icon-action delete-item" data-remove-expense-item type="button" title="Remover artigo" aria-label="Remover artigo">×</button>
+ </div>`).join("");
+ recalculateExpenseTotal();
+}
+function collectExpenseItems(){
+ const rows=[...$("expenseItemsList").querySelectorAll(".expense-item-row")];
+ const entered=rows.map(row=>({
+  nome:row.querySelector("[data-item-name]").value.trim(),
+  rawValor:row.querySelector("[data-item-price]").value.trim(),
+  valor:Number(row.querySelector("[data-item-price]").value)
+ })).filter(item=>item.nome||item.rawValor);
+ const invalid=entered.some(item=>!item.nome||!item.rawValor||!Number.isFinite(item.valor)||item.valor<=0);
+ const items=entered.filter(item=>item.nome&&item.rawValor&&Number.isFinite(item.valor)&&item.valor>0).map(({nome,valor})=>({nome,valor:Number(valor.toFixed(2))}));
+ return {items,invalid};
+}
+function recalculateExpenseTotal(){
+ const amountInput=$("movementAmount");
+ if(!amountInput||$("movementForm").dataset.mode==="income")return;
+ const {items,invalid}=collectExpenseItems();
+ const hasEntered=[...$("expenseItemsList").querySelectorAll(".expense-item-row")].some(row=>row.querySelector("[data-item-name]").value.trim()||row.querySelector("[data-item-price]").value.trim());
+ if(hasEntered){
+  amountInput.dataset.itemsActive="true";
+  amountInput.readOnly=true;
+  if(invalid){amountInput.value="";$("movementAmountHelp").textContent="Completa o nome e o preço de cada artigo para calcular o total.";}
+  else{
+   const total=items.reduce((sum,item)=>sum+item.valor,0);
+   amountInput.value=total.toFixed(2);
+   $("movementAmountHelp").textContent="Total calculado automaticamente pela soma dos artigos.";
+  }
+ }else{
+  if(amountInput.dataset.itemsActive==="true")amountInput.value="";
+  delete amountInput.dataset.itemsActive;
+  amountInput.readOnly=false;
+  $("movementAmountHelp").textContent="Podes introduzir o valor manualmente ou adicionar artigos para calcular o total.";
+ }
+}
 function movementDetailField(label,value,wide=false){
  return `<div class="movement-detail-field${wide?" movement-detail-wide":""}"><small>${escapeHtml(label)}</small><div>${escapeHtml(value??"—")}</div></div>`;
 }
@@ -182,7 +243,8 @@ function openMovementView(id){
   movementDetailField("Valor",fmt(r.valor)),
   movementDetailField("Categoria",r.categoria||"—"),
   movementDetailField("Subcategoria",r.subcategoria||"—"),
-  movementDetailField("Descrição",r.descricao||"—",true),
+  movementDetailField("Artigos",Array.isArray(r.itens)&&r.itens.length?r.itens.map(item=>`${item.nome||item.name||"Artigo"} — ${fmt(item.valor??item.price)}`).join("\n"):"Sem artigos discriminados.",true),
+  movementDetailField("Descrição livre",movementFreeDescription(r)||"—",true),
   movementDetailField("Data",r.data||"—"),
   movementDetailField("Hora",r.hora?String(r.hora).slice(0,5):"Não indicada"),
   movementDetailField("Notas",r.notas||"Sem notas adicionadas.",true)
@@ -198,7 +260,7 @@ function movementHTML(r,actions=true,clickable=false){
 function renderRecent(){const list=currentRows().slice(0,5);$("recentList").innerHTML=list.length?list.map(r=>movementHTML(r,false)).join():'<p class="empty">Ainda não existem movimentos neste mês.</p>';}
 function filteredRows(){
  const q=$("searchMovement").value.trim().toLowerCase(), type=$("typeFilter").value, month=$("monthFilter").value;
- return rows.filter(r=>(!q||[r.descricao,r.categoria,r.subcategoria,r.notas].join(" ").toLowerCase().includes(q))&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month)));
+ return rows.filter(r=>(!q||[r.descricao,r.categoria,r.subcategoria,r.notas,expenseItemSummary(r.itens)].join(" ").toLowerCase().includes(q))&&(!type||r.tipo===type)&&(!month||String(r.data).startsWith(month)));
 }
 function renderMovements(){
  const list=filteredRows();
@@ -250,13 +312,14 @@ function localTimeKey(date=new Date()){
 }
 function openDialog(type="",r=null){
  $("movementForm").reset();
+ delete $("movementAmount").dataset.itemsActive;
  $("movementId").value=r?.id||"";
  const incomeMode=(r?.tipo||type)==="receita";
  $("dialogTitle").textContent=r?"Editar movimento":(incomeMode?"Adicionar receita":"Adicionar Despesa");
  $("movementType").value=r?.tipo||type||"";
  $("movementCategory").value=r?.categoria||"";
  $("movementSubcategory").value=r?.subcategoria||"";
- $("movementDescription").value=r?.descricao||"";
+ $("movementDescription").value=incomeMode?"":movementFreeDescription(r);
  $("incomeDescription").value=incomeMode?(r?( ["Ordenado","Outras"].includes(r.descricao)?r.descricao:"Outras" ):"Ordenado"):"";
  $("movementAmount").value=r?.valor??"";
  $("movementDate").value=r?.data||localDateKey();
@@ -267,6 +330,7 @@ function openDialog(type="",r=null){
  $("movementNotes").value=r?.notas||"";
  $("formMessage").textContent="";
  configureMovementForm(incomeMode);
+ renderExpenseItems(incomeMode?[]:(Array.isArray(r?.itens)?r.itens:(r?[]:[{}])));
  $("movementDialog").showModal();
 }
 async function saveMovement(e){
@@ -275,22 +339,29 @@ async function saveMovement(e){
  const incomeMode=$("movementForm").dataset.mode==="income";
  const category=incomeMode?"Receitas":$("movementCategory").value;
  const subcategory=incomeMode?"":$("movementSubcategory").value.trim();
- const amount=Number($("movementAmount").value);
+ const itemState=incomeMode?{items:[],invalid:false}:collectExpenseItems();
  if(!incomeMode&&!category){$("formMessage").textContent="Seleciona uma categoria.";return;}
- if(!(amount>0)||!Number.isFinite(amount)){$("formMessage").textContent="Indica um valor superior a zero.";return;}
+ if(itemState.invalid){$("formMessage").textContent="Completa o nome e o preço de todos os artigos adicionados.";return;}
+ const items=itemState.items;
+ const computedTotal=items.reduce((sum,item)=>sum+item.valor,0);
+ const amount=items.length?Number(computedTotal.toFixed(2)):Number($("movementAmount").value);
+ if(!(amount>0)||!Number.isFinite(amount)){$("formMessage").textContent="Indica um valor superior a zero ou adiciona artigos com preço.";return;}
  const incomeDescription=$("incomeDescription").value;
  const notes=$("movementNotes").value.trim();
  if(incomeMode&&!incomeDescription){$("formMessage").textContent="Seleciona Ordenado ou Outras.";return;}
- const description=incomeMode?incomeDescription:$("movementDescription").value.trim();
+ const freeDescription=incomeMode?incomeDescription:$("movementDescription").value.trim();
+ const articlesSummary=expenseItemSummary(items);
+ const description=incomeMode?incomeDescription:(freeDescription||articlesSummary||subcategory||category);
  const payload={
   user_id:user.id,
   tipo:incomeMode?"receita":"despesa",
   categoria:category,
   subcategoria:subcategory||null,
-  descricao:description||subcategory||category,
+  descricao:description,
   valor:amount,
   data:incomeMode?localDateKey():($("movementDate").value||localDateKey()),
-  notas:notes||null
+  notas:notes||null,
+  itens:incomeMode||!items.length?null:items
  };
  const existingMovement=id?rows.find(row=>String(row.id)===String(id)):null;
  if(!incomeMode&&$("movementIncludeTime").checked){
@@ -304,9 +375,13 @@ async function saveMovement(e){
   const result=id?await client.from("movimentos_novo").update(payload).eq("id",id).eq("user_id",user.id):await client.from("movimentos_novo").insert(payload);
   if(result.error){
    const hourWasRequested=!incomeMode&&$("movementIncludeTime").checked;
-   $("formMessage").textContent=hourWasRequested&&/hora|column/i.test(result.error.message)
-    ?"Para guardar a hora, executa primeiro a atualização SUPABASE_HORA.sql no Supabase."
-    :"Não foi possível guardar: "+result.error.message;
+   if(/itens|column/i.test(result.error.message)&&/does not exist|schema cache|could not find/i.test(result.error.message)){
+    $("formMessage").textContent="Para guardar os artigos, executa primeiro o ficheiro SUPABASE_ITENS.sql no SQL Editor do Supabase.";
+   }else{
+    $("formMessage").textContent=hourWasRequested&&/hora|column/i.test(result.error.message)
+     ?"Para guardar a hora, executa primeiro a atualização SUPABASE_HORA.sql no Supabase."
+     :"Não foi possível guardar: "+result.error.message;
+   }
    return;
   }
   $("movementDialog").close();toast("Movimento guardado.");await refresh();
@@ -431,6 +506,25 @@ $("closeMovementView").addEventListener("click",()=>$("movementViewDialog").clos
 $("closeMovementViewX").addEventListener("click",()=>$("movementViewDialog").close());
 $("editMovementFromView").addEventListener("click",()=>{const r=rows.find(x=>String(x.id)===viewingMovementId);$("movementViewDialog").close();if(r)openDialog(r.tipo,r);});
 $("movementForm").addEventListener("submit",saveMovement);
+$("addExpenseItem").addEventListener("click",()=>{
+ const {items,invalid}=collectExpenseItems();
+ const list=$("expenseItemsList");
+ const row=document.createElement("div");
+ row.className="expense-item-row";
+ row.innerHTML=`<label><span>Artigo</span><input data-item-name maxlength="100" placeholder="Ex.: Café" autocomplete="off"></label><label><span>Preço (€)</span><input data-item-price type="number" min="0.01" step="0.01" placeholder="0,00" inputmode="decimal"></label><button class="icon-action delete-item" data-remove-expense-item type="button" title="Remover artigo" aria-label="Remover artigo">×</button>`;
+ list.appendChild(row);
+ recalculateExpenseTotal();
+ row.querySelector("[data-item-name]").focus();
+});
+$("expenseItemsList").addEventListener("input",e=>{
+ if(e.target.matches("[data-item-name],[data-item-price]"))recalculateExpenseTotal();
+});
+$("expenseItemsList").addEventListener("click",e=>{
+ const button=e.target.closest("[data-remove-expense-item]");
+ if(!button)return;
+ button.closest(".expense-item-row")?.remove();
+ recalculateExpenseTotal();
+});
 $("movementIncludeTime").addEventListener("change",()=>{
  const enabled=$("movementIncludeTime").checked;
  if(enabled)$("movementTime").value=localTimeKey();

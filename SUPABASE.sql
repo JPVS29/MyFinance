@@ -31,3 +31,7 @@ using (auth.uid() = user_id);
 -- Campo opcional para guardar a hora das despesas.
 alter table public.movimentos_novo
   add column if not exists hora time;
+
+-- Lista opcional de artigos/preços de cada despesa (versão 19).
+alter table public.movimentos_novo
+  add column if not exists itens jsonb;
