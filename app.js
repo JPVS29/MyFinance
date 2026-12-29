@@ -379,6 +379,15 @@ async function saveMovement(e){
  const freeDescription=incomeMode?incomeDescription:$("movementDescription").value.trim();
  const articlesSummary=expenseItemSummary(items);
  const description=incomeMode?incomeDescription:(freeDescription||articlesSummary||subcategory||category);
+ // Para "Ordenado", usar o dia 1 do mês/ano da receita que está a ser editada.
+ // Numa nova receita, usar o dia 1 do mês atual. Para "Outras", preservar a data existente
+ // ou usar a data de hoje quando se trata de uma nova receita.
+ const existingMovement=id?rows.find(row=>String(row.id)===String(id)):null;
+ const todayKey=localDateKey();
+ const incomeBaseDate=existingMovement?.data || todayKey;
+ const incomeDate=incomeDescription==="Ordenado"
+  ? `${incomeBaseDate.slice(0,7)}-01`
+  : incomeBaseDate;
  const payload={
   user_id:user.id,
   tipo:incomeMode?"receita":"despesa",
@@ -386,11 +395,10 @@ async function saveMovement(e){
   subcategoria:subcategory||null,
   descricao:description,
   valor:amount,
-  data:incomeMode?localDateKey():($("movementDate").value||localDateKey()),
+  data:incomeMode?incomeDate:($("movementDate").value||localDateKey()),
   notas:notes||null,
   itens:incomeMode||!items.length?null:items
  };
- const existingMovement=id?rows.find(row=>String(row.id)===String(id)):null;
  if(!incomeMode&&$("movementIncludeTime").checked){
   payload.hora=$("movementTime").value||localTimeKey();
  }else if(existingMovement?.hora){

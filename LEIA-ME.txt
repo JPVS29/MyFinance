@@ -145,3 +145,10 @@ Substitui todos os ficheiros no GitHub pelos desta versão e faz Commit/Push. Ex
 Versão 21:
 - Formulário de receita sem campo de data; a data local do dia é atribuída automaticamente ao movimento para manter os resumos e análises mensais/anuais.
 - No separador Movimentos, é possível escolher pesquisar por descrição ou por categoria e filtrar diretamente por uma categoria específica.
+
+
+Versão 23 — Regra de data ao editar receitas Ordenado
+- Ao guardar uma receita cuja descrição seja “Ordenado”, a data é ajustada para o dia 1 do mesmo mês e ano da receita em edição.
+- Ao criar uma nova receita “Ordenado”, mantém-se o dia 1 do mês atual.
+- Para “Outras”, mantém-se a data já guardada ou, numa nova receita, a data de hoje.
+- Não requer alterações no Supabase.
