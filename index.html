@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=17">
+  <link rel="stylesheet" href="./style.css?v=18">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=17"></script>
+  <script defer src="./app.js?v=18"></script>
 </head>
 <body>
   <main class="shell">
@@ -222,13 +222,20 @@
       <label id="movementDateField">Data (opcional)<input id="movementDate" type="date"></label>
       <div id="movementTimeField" class="movement-time-field">
         <label class="time-checkbox"><input id="movementIncludeTime" type="checkbox"> Incluir hora atual do dispositivo</label>
-        <label id="movementTimeValueField" hidden>Hora atual<input id="movementTime" type="time" readonly></label>
+        <label id="movementTimeValueField" hidden>Hora (podes alterar)<input id="movementTime" type="time"></label>
       </div>
       <label id="movementNotesField"><span id="movementNotesLabel">Notas (opcional)</span><textarea id="movementNotes" rows="2"></textarea></label>
       <p id="movementFormHint" class="movement-form-hint">Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.</p>
       <p id="formMessage" class="message"></p>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button type="submit" class="primary" id="saveMovement">Guardar</button></div>
     </form>
+  </dialog>
+  <dialog id="movementViewDialog" aria-labelledby="movementViewTitle">
+    <div class="movement-view-dialog">
+      <div class="section-heading"><h2 id="movementViewTitle">Detalhes do movimento</h2><button type="button" class="close" id="closeMovementViewX" aria-label="Fechar">×</button></div>
+      <div id="movementViewContent" class="movement-view-content"></div>
+      <div class="dialog-actions"><button type="button" class="secondary" id="closeMovementView">Fechar</button><button type="button" class="primary" id="editMovementFromView">Editar</button></div>
+    </div>
   </dialog>
   <div id="toast" class="toast" role="status"></div>
 </body>

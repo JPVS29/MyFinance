@@ -167,9 +167,33 @@ function movementDateLabel(r){
  const time=r.hora?String(r.hora).slice(0,5):"";
  return date+(time?" · "+escapeHtml(time):"");
 }
-function movementHTML(r,actions=true){
+let viewingMovementId=null;
+function movementDetailField(label,value,wide=false){
+ return `<div class="movement-detail-field${wide?" movement-detail-wide":""}"><small>${escapeHtml(label)}</small><div>${escapeHtml(value??"—")}</div></div>`;
+}
+function openMovementView(id){
+ const r=rows.find(item=>String(item.id)===String(id));
+ if(!r)return;
+ viewingMovementId=String(r.id);
+ const typeLabel=r.tipo==="receita"?"Receita":"Despesa";
+ $("movementViewTitle").textContent=`Detalhes da ${r.tipo==="receita"?"receita":"despesa"}`;
+ const fields=[
+  movementDetailField("Tipo",typeLabel),
+  movementDetailField("Valor",fmt(r.valor)),
+  movementDetailField("Categoria",r.categoria||"—"),
+  movementDetailField("Subcategoria",r.subcategoria||"—"),
+  movementDetailField("Descrição",r.descricao||"—",true),
+  movementDetailField("Data",r.data||"—"),
+  movementDetailField("Hora",r.hora?String(r.hora).slice(0,5):"Não indicada"),
+  movementDetailField("Notas",r.notas||"Sem notas adicionadas.",true)
+ ];
+ $("movementViewContent").innerHTML=fields.join("");
+ $("movementViewDialog").showModal();
+}
+function movementHTML(r,actions=true,clickable=false){
  const sign=r.tipo==="receita"?"+":"−";
- return `<article class="movement"><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${movementDateLabel(r)}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar">×</button>`:""}</article>`;
+ const viewAttrs=clickable?`data-view-id="${escapeHtml(r.id)}" tabindex="0" aria-label="Ver detalhes de ${escapeHtml(r.descricao)}"` : "";
+ return `<article class="movement${clickable?" movement-clickable":""}" ${viewAttrs}><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${movementDateLabel(r)}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar" aria-label="Editar movimento">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar" aria-label="Apagar movimento">×</button>`:""}</article>`;
 }
 function renderRecent(){const list=currentRows().slice(0,5);$("recentList").innerHTML=list.length?list.map(r=>movementHTML(r,false)).join():'<p class="empty">Ainda não existem movimentos neste mês.</p>';}
 function filteredRows(){
@@ -178,8 +202,8 @@ function filteredRows(){
 }
 function renderMovements(){
  const list=filteredRows();
- $("movementRows").innerHTML=list.length?list.map(r=>`<tr><td>${movementDateLabel(r)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}">✎</button><button class="icon-action delete" data-id="${r.id}">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
- $("movementMobileList").innerHTML=list.map(r=>movementHTML(r)).join("");
+ $("movementRows").innerHTML=list.length?list.map(r=>`<tr data-view-id="${escapeHtml(r.id)}" tabindex="0" aria-label="Ver detalhes de ${escapeHtml(r.descricao)}"><td>${movementDateLabel(r)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}" title="Editar" aria-label="Editar movimento">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar" aria-label="Apagar movimento">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
+ $("movementMobileList").innerHTML=list.map(r=>movementHTML(r,true,true)).join("");
 }
 function renderMonthlyAnalysis(){
  const list=currentRows(), t=totals(list);
@@ -403,6 +427,9 @@ $("monthlyPrevMonth").addEventListener("click",()=>moveSelectedMonth(-1));
 $("monthlyNextMonth").addEventListener("click",()=>moveSelectedMonth(1));
 $("addExpense").addEventListener("click",()=>openDialog("despesa"));$("addIncome").addEventListener("click",()=>openDialog("receita"));$("newMovement").addEventListener("click",()=>openDialog());
 $("closeDialog").addEventListener("click",()=>$("movementDialog").close());$("cancelDialog").addEventListener("click",()=>$("movementDialog").close());
+$("closeMovementView").addEventListener("click",()=>$("movementViewDialog").close());
+$("closeMovementViewX").addEventListener("click",()=>$("movementViewDialog").close());
+$("editMovementFromView").addEventListener("click",()=>{const r=rows.find(x=>String(x.id)===viewingMovementId);$("movementViewDialog").close();if(r)openDialog(r.tipo,r);});
 $("movementForm").addEventListener("submit",saveMovement);
 $("movementIncludeTime").addEventListener("change",()=>{
  const enabled=$("movementIncludeTime").checked;
@@ -421,10 +448,17 @@ $("movementCategory").addEventListener("change",()=>updateSubcategoryVisibility(
 $("monthlyChartToggle").addEventListener("click",()=>{monthlyChartVisible=!monthlyChartVisible;renderMonthlyAnalysis();});
 $("annualChartToggle").addEventListener("click",()=>{annualChartVisible=!annualChartVisible;renderAnnual();});
 document.addEventListener("click",e=>{
- const edit=e.target.closest(".edit"), del=e.target.closest(".delete"), cat=e.target.closest("[data-category]");
- if(edit){const r=rows.find(x=>String(x.id)===edit.dataset.id);if(r)openDialog(r.tipo,r);}
- if(del)deleteMovement(del.dataset.id);
+ const edit=e.target.closest(".edit"), del=e.target.closest(".delete"), view=e.target.closest("[data-view-id]"), cat=e.target.closest("[data-category]");
+ if(edit){e.preventDefault();e.stopPropagation();const r=rows.find(x=>String(x.id)===edit.dataset.id);if(r)openDialog(r.tipo,r);return;}
+ if(del){e.preventDefault();e.stopPropagation();deleteMovement(del.dataset.id);return;}
+ if(view){openMovementView(view.dataset.viewId);return;}
  if(cat){switchTab("movements");$("searchMovement").value=cat.dataset.category;renderMovements();}
+});
+document.addEventListener("keydown",e=>{
+ if(e.key!=="Enter"&&e.key!==" ")return;
+ const view=e.target.closest?.("[data-view-id]");
+ if(!view||e.target.closest(".edit,.delete"))return;
+ e.preventDefault();openMovementView(view.dataset.viewId);
 });
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 init();
