@@ -9,10 +9,10 @@
   <title>Minhas finanças</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="./style.css?v=16">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
-  <script defer src="./app.js?v=15"></script>
+  <script defer src="./app.js?v=16"></script>
 </head>
 <body>
   <main class="shell">
@@ -220,6 +220,10 @@
       <label id="incomeDescriptionField" hidden>Descrição *<select id="incomeDescription" disabled><option value="" selected disabled>Seleciona uma opção</option><option value="Ordenado">Ordenado</option><option value="Outras">Outras</option></select></label>
       <label id="movementAmountField">Valor (€) *<input id="movementAmount" type="number" min="0.01" step="0.01" required></label>
       <label id="movementDateField">Data (opcional)<input id="movementDate" type="date"></label>
+      <div id="movementTimeField" class="movement-time-field">
+        <label class="time-checkbox"><input id="movementIncludeTime" type="checkbox"> Incluir hora atual do dispositivo</label>
+        <label id="movementTimeValueField" hidden>Hora atual<input id="movementTime" type="time" readonly></label>
+      </div>
       <label id="movementNotesField"><span id="movementNotesLabel">Notas (opcional)</span><textarea id="movementNotes" rows="2"></textarea></label>
       <p id="movementFormHint" class="movement-form-hint">Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.</p>
       <p id="formMessage" class="message"></p>

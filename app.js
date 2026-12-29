@@ -135,11 +135,15 @@ function configureMovementForm(incomeMode){
  $("incomeDescription").required=incomeMode;
  $("movementDateField").hidden=incomeMode;
  $("movementDate").disabled=incomeMode;
+ $("movementTimeField").hidden=incomeMode;
+ $("movementIncludeTime").disabled=incomeMode;
+ $("movementTime").disabled=incomeMode;
+ $("movementTimeValueField").hidden=incomeMode||!$("movementIncludeTime").checked;
  $("movementNotes").required=false;
  $("movementNotesLabel").textContent="Notas (opcional)";
  $("movementFormHint").textContent=incomeMode
   ?"Para registar uma receita, escolhe Ordenado ou Outras e indica o valor. As notas são opcionais."
-  :"Só a categoria e o valor são obrigatórios. Se não preencheres os outros campos, será usada a despesa e a data de hoje.";
+  :"Só a categoria e o valor são obrigatórios. Podes incluir a hora atual do dispositivo se quiseres.";
  if(incomeMode){
   $("movementCategory").value="";
   $("movementSubcategory").value="";
@@ -158,9 +162,14 @@ function renderSummary(){
  $("expenseValue2").textContent=fmt(t.expense);
  $("incomeValue").textContent=fmt(t.income);
 }
+function movementDateLabel(r){
+ const date=escapeHtml(r.data||"");
+ const time=r.hora?String(r.hora).slice(0,5):"";
+ return date+(time?" · "+escapeHtml(time):"");
+}
 function movementHTML(r,actions=true){
  const sign=r.tipo==="receita"?"+":"−";
- return `<article class="movement"><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${escapeHtml(r.data||"")}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar">×</button>`:""}</article>`;
+ return `<article class="movement"><div class="movement-main"><strong>${escapeHtml(r.descricao)}</strong><small>${escapeHtml(r.categoria||"")} ${r.subcategoria?"· "+escapeHtml(r.subcategoria):""} · ${movementDateLabel(r)}</small></div><b class="${r.tipo}">${sign} ${fmt(r.valor)}</b>${actions?`<button class="icon-action edit" data-id="${r.id}" title="Editar">✎</button><button class="icon-action delete" data-id="${r.id}" title="Apagar">×</button>`:""}</article>`;
 }
 function renderRecent(){const list=currentRows().slice(0,5);$("recentList").innerHTML=list.length?list.map(r=>movementHTML(r,false)).join():'<p class="empty">Ainda não existem movimentos neste mês.</p>';}
 function filteredRows(){
@@ -169,7 +178,7 @@ function filteredRows(){
 }
 function renderMovements(){
  const list=filteredRows();
- $("movementRows").innerHTML=list.length?list.map(r=>`<tr><td>${escapeHtml(r.data)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}">✎</button><button class="icon-action delete" data-id="${r.id}">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
+ $("movementRows").innerHTML=list.length?list.map(r=>`<tr><td>${movementDateLabel(r)}</td><td>${escapeHtml(r.categoria||"")}</td><td>${escapeHtml(r.subcategoria||"—")}</td><td>${escapeHtml(r.descricao)}</td><td class="${r.tipo}">${r.tipo==="receita"?"+":"−"} ${fmt(r.valor)}</td><td><button class="icon-action edit" data-id="${r.id}">✎</button><button class="icon-action delete" data-id="${r.id}">×</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Sem movimentos para apresentar.</td></tr>';
  $("movementMobileList").innerHTML=list.map(r=>movementHTML(r)).join("");
 }
 function renderMonthlyAnalysis(){
@@ -212,6 +221,9 @@ function renderAnnual(yearOverride){
 function localDateKey(date=new Date()){
  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 }
+function localTimeKey(date=new Date()){
+ return `${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
+}
 function openDialog(type="",r=null){
  $("movementForm").reset();
  $("movementId").value=r?.id||"";
@@ -224,6 +236,10 @@ function openDialog(type="",r=null){
  $("incomeDescription").value=incomeMode?(r?( ["Ordenado","Outras"].includes(r.descricao)?r.descricao:"Outras" ):"Ordenado"):"";
  $("movementAmount").value=r?.valor??"";
  $("movementDate").value=r?.data||"";
+ const savedTime=r?.hora?String(r.hora).slice(0,5):"";
+ $("movementIncludeTime").checked=!!savedTime;
+ $("movementTime").value=savedTime||localTimeKey();
+ $("movementTimeValueField").hidden=!savedTime;
  $("movementNotes").value=r?.notas||"";
  $("formMessage").textContent="";
  configureMovementForm(incomeMode);
@@ -252,10 +268,23 @@ async function saveMovement(e){
   data:incomeMode?localDateKey():($("movementDate").value||localDateKey()),
   notas:notes||null
  };
+ const existingMovement=id?rows.find(row=>String(row.id)===String(id)):null;
+ if(!incomeMode&&$("movementIncludeTime").checked){
+  payload.hora=$("movementTime").value||localTimeKey();
+ }else if(existingMovement?.hora){
+  // Permite retirar a hora de um movimento que já a tenha guardada.
+  payload.hora=null;
+ }
  $("saveMovement").disabled=true;
  try{
   const result=id?await client.from("movimentos_novo").update(payload).eq("id",id).eq("user_id",user.id):await client.from("movimentos_novo").insert(payload);
-  if(result.error){$("formMessage").textContent="Não foi possível guardar: "+result.error.message;return;}
+  if(result.error){
+   const hourWasRequested=!incomeMode&&$("movementIncludeTime").checked;
+   $("formMessage").textContent=hourWasRequested&&/hora|column/i.test(result.error.message)
+    ?"Para guardar a hora, executa primeiro a atualização SUPABASE_HORA.sql no Supabase."
+    :"Não foi possível guardar: "+result.error.message;
+   return;
+  }
   $("movementDialog").close();toast("Movimento guardado.");await refresh();
  }catch(err){$("formMessage").textContent="Não foi possível guardar: "+(err?.message||"erro desconhecido");}
  finally{$("saveMovement").disabled=false;}
@@ -375,6 +404,11 @@ $("monthlyNextMonth").addEventListener("click",()=>moveSelectedMonth(1));
 $("addExpense").addEventListener("click",()=>openDialog("despesa"));$("addIncome").addEventListener("click",()=>openDialog("receita"));$("newMovement").addEventListener("click",()=>openDialog());
 $("closeDialog").addEventListener("click",()=>$("movementDialog").close());$("cancelDialog").addEventListener("click",()=>$("movementDialog").close());
 $("movementForm").addEventListener("submit",saveMovement);
+$("movementIncludeTime").addEventListener("change",()=>{
+ const enabled=$("movementIncludeTime").checked;
+ if(enabled)$("movementTime").value=localTimeKey();
+ $("movementTimeValueField").hidden=!enabled;
+});
 ["searchMovement","typeFilter","monthFilter"].forEach(id=>$(id).addEventListener("input",renderMovements));
 $("annualYear").innerHTML=Array.from({length:8},(_,i)=>`<option value="${today.getFullYear()-i}">${today.getFullYear()-i}</option>`).join("");
 $("annualYear").value=String(today.getFullYear());

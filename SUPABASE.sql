@@ -27,3 +27,7 @@ drop policy if exists "Apagar movimentos próprios" on public.movimentos_novo;
 create policy "Apagar movimentos próprios"
 on public.movimentos_novo for delete to authenticated
 using (auth.uid() = user_id);
+
+-- Campo opcional para guardar a hora das despesas.
+alter table public.movimentos_novo
+  add column if not exists hora time;

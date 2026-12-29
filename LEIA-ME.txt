@@ -98,3 +98,18 @@ VERSÃO 15 — TÍTULO DO FORMULÁRIO DE DESPESAS
 - Ao editar qualquer movimento, o título continua a ser “Editar movimento”.
 - Atualizada a versão da cache e dos recursos para evitar carregar ficheiros antigos.
 - Não é necessário alterar o Supabase nem executar SQL.
+
+
+VERSÃO 16 — HORA OPCIONAL NAS DESPESAS
+- No formulário Adicionar Despesa existe a opção “Incluir hora atual do dispositivo”.
+- Ao ativar, a aplicação lê a hora local do PC/iPhone e apresenta-a antes de guardar.
+- Se a opção ficar desligada, a despesa é guardada apenas com a data, como até agora.
+- A hora fica guardada na coluna opcional public.movimentos_novo.hora e é apresentada junto à data nas listas.
+- Ao editar uma despesa com hora, a opção aparece ativada e mostra a hora guardada.
+- As receitas não apresentam nem guardam esta opção.
+
+MIGRAÇÃO NECESSÁRIA NO SUPABASE
+Antes de usar a opção de hora pela primeira vez, abre Supabase > SQL Editor > New query e executa o conteúdo de SUPABASE_HORA.sql (ou a instrução equivalente já incluída no final de SUPABASE.sql). A alteração só acrescenta uma coluna opcional; não apaga nem modifica movimentos existentes.
+
+INSTALAÇÃO DA VERSÃO 16
+Substitui os ficheiros da app no GitHub pelos ficheiros deste ZIP e faz Commit/Push. Depois executa a migração SQL acima uma única vez e atualiza a app no PC e no iPhone.
